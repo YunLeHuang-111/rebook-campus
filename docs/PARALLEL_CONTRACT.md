@@ -46,6 +46,22 @@
 
 未逐章填寫不代表無劃記：complete 需有聲明總章數且1至總章均有資料；partial／unknown 在詳情顯示「未完整揭露」，缺章顯示未知。章節編號不得重複，至少提供一本含第3章劃記、第5章已作答、第8章筆記的展示商品。
 
+### 發布欄位規則（起步預設，集中維護）
+
+草稿可不完整；進付款前及正式發布時都需通過相同驗證。以下為本團隊實作規則，非教師或校方規定。
+
+| 欄位 | 初版驗證 |
+| --- | --- |
+| title／edition | trim後必填；書名1–200字、版次1–100字 |
+| author／description | 作者可空、最多100字；描述可空、最多2000字 |
+| priceTwd | 正整數，1–999999；這是書價，上架費另取fees設定 |
+| courseUses | 至少1筆完整對應、最多10筆；每筆teacherName／courseName各1–100字、academicYear為100–200整數、semester為既定enum；edition與商品一致 |
+| chapterConditions | 可先不填但必須標unknown；章號1–999正整數、不重複；章名最多100字、noteText最多1000字；每章最多5張照片 |
+| totalChapters／chapterDisclosure | complete時totalChapters必填且逐章齊全；partial至少1筆；unknown可無章節，不能寫無劃記 |
+| 圖片與瑕疵 | 缺封面用共用placeholder；本地照片可用受限大小的展示資產／本機data URL，5記錄實際容量限制及失敗回饋；defects至少明確選無已知瑕疵或列出內容 |
+
+查詢目錄可保留來源不完整的舊示範資料，但不得被當作老師精準命中；新上架付款前必須填完整用書對應。若老師用書尚未確認，先存草稿，不自動代填虛構教師。
+
 ## 服務 ports（全部非同步）
 
 共用回傳 `Promise<Result<T>>`，Result 為 `{ok:true,data:T}` 或 `{ok:false,error:{code:string,message:string}}`。頁面處理 loading、error、empty；不吞錯誤。Services 組成 catalog／chat（5）＋auth／billing（6），由4在 App 注入。
