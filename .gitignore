@@ -1,0 +1,14 @@
+.DS_Store
+**/.DS_Store
+.env
+.env.*
+!.env.example
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+dist/
+coverage/
+# Existing duplicate exports; keep local copies, publish canonical design folder.
+design/rebook-figma-plugin 2/
+design/rebook-figma-plugin/rebook-figma-plugin/
