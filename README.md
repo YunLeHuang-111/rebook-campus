@@ -2,6 +2,23 @@
 
 課程 MVP 專案，協助學生尋找課程用書、比較版本與書況，並聯絡賣家安排校園面交。
 
+## 給同學：clone 後交給自己的 AI
+
+```sh
+git clone https://github.com/YunLeHuang-111/rebook-campus.git
+cd rebook-campus
+```
+
+用 AI 開啟這個資料夾，先讀 [AI 共同入口與可複製指令](docs/AI_START_HERE.md)，再依角色執行：
+
+| 角色 | 任務書 | Issue |
+| --- | --- | --- |
+| 4：黃允樂，UX/UI | [設計與交接規格](docs/assignments/ROLE_4_UX_UI.md) | [#1](https://github.com/YunLeHuang-111/rebook-campus/issues/1)、[#2](https://github.com/YunLeHuang-111/rebook-campus/issues/2)、[#3](https://github.com/YunLeHuang-111/rebook-campus/issues/3) |
+| 5：原型開發 | [技術與功能實作](docs/assignments/ROLE_5_PROTOTYPE.md) | [#4](https://github.com/YunLeHuang-111/rebook-campus/issues/4)、[#5](https://github.com/YunLeHuang-111/rebook-campus/issues/5)、[#6](https://github.com/YunLeHuang-111/rebook-campus/issues/6) |
+| 6：測試整合 | [測試、研究交接與展示](docs/assignments/ROLE_6_TESTING.md) | [#7](https://github.com/YunLeHuang-111/rebook-campus/issues/7)、[#8](https://github.com/YunLeHuang-111/rebook-campus/issues/8)、[#9](https://github.com/YunLeHuang-111/rebook-campus/issues/9) |
+
+1、2、3 號不必使用 Git 或提交程式；他們以共用文件交付問題、研究與商業成果，由 6 號整合。具體交件內容見 [共同入口](docs/AI_START_HERE.md)。公開 repo 可直接 clone；要直接 push 仍須登入並取得協作者權限，或使用 fork／PR。
+
 ## 現況與啟動
 
 目前已有介面設計、HTML 互動預覽及 Figma 匯入外掛；尚未建置正式會員驗證、資料庫、訊息或交易服務。預覽中的學生驗證與聊天內容為展示資料。
@@ -33,7 +50,7 @@ python3 -m http.server 8000
 | 5 | 原型開發 | 技術評估、可操作原型、資料與系統邏輯 |
 | 6 | 測試與整合 | 測試、回饋、進度、整體提案與展示整合 |
 
-各同學的 GitHub 帳號尚待補上，目前 Issue 以角色編號記錄主責，尚未設定帳號指派。
+4 號為黃允樂（GitHub：YunLeHuang-111）；5、6 號的 GitHub 帳號待補。Issue 保留角色代號，方便各自 AI 對應工作。
 
 ## 資料來源
 

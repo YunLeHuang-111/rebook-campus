@@ -1,5 +1,9 @@
 # 協作方式
 
+先讀 [AI 共同入口](docs/AI_START_HERE.md)，其中有每人可複製給 AI 的指令及檔案邊界。4 號為 repo owner 黃允樂；5、6 取得寫入權限後使用協作分支，未取得權限可 fork 後送 PR。公開讀取與 clone 不需要協作者邀請。
+
+1–3 不要求使用 Git；用共用文件交研究及商業資料，由 6 整理可公開摘要。不把參與研究／提案與是否有程式 commit 畫上等號。
+
 1. 每次先認領一張 Issue，補上主責 GitHub 帳號及交付日期。
 2. 從 main 建立分支，例如 `codex/ux-01-flows`、`codex/dev-02-buyer-flow`、`codex/qa-01-test-plan`。
 3. PR 註明關聯 Issue、改動、驗證方式、截圖及限制。功能與畫面請由另一位同學審查後合併。
