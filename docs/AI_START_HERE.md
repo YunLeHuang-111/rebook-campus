@@ -11,33 +11,32 @@ cd rebook-campus
 
 用自己的 AI 開啟整個 `rebook-campus` 資料夾，貼上下列對應句子。若 AI 沒有讀取本機資料夾的能力，提供共同入口、自己的任務書、MVP_SCOPE.md 及相關檔案；不要只給 repo 網址並假定 AI 已讀過。
 
-| 同學 | 直接貼給 AI 的指令 |
+| 同學 | 直接貼給自己的 AI |
 | --- | --- |
-| 4：黃允樂／repo owner | 我是 ReBook NCCU 的 4 號 UX/UI 負責人。請讀取 docs/AI_START_HERE.md、docs/assignments/ROLE_4_UX_UI.md 及其中必要的參考檔案，依任務書從第一階段開始實際執行。先盤點現況，保留既有設計，交付可交接的設計規格；不要替其他角色完成整個專案，也不要宣稱未做過的工作已完成。 |
-| 5：原型負責同學 | 我是 ReBook NCCU 的 5 號原型開發負責人。請讀取 docs/AI_START_HERE.md、docs/assignments/ROLE_5_PROTOTYPE.md 及其中必要的參考檔案，從環境與技術方案開始實際執行。依 4 號規格建立 app，實作並驗證核心流程；待確認需求先用可替換的假設處理並記錄。 |
-| 6：測試整合負責同學 | 我是 ReBook NCCU 的 6 號測試整合負責人。請讀取 docs/AI_START_HERE.md、docs/assignments/ROLE_6_TESTING.md 及其中必要的參考檔案，先建立測試案例、追蹤表及整合提綱；有可操作版本後執行測試。真人回饋必須由實際研究取得，不能用 AI 模擬結果冒充。 |
+| 4 黃允樂 | 我是ReBook NCCU的4號。請讀 docs/AI_START_HERE.md、docs/PARALLEL_CONTRACT.md、docs/FIGMA_STYLE.md、docs/assignments/ROLE_4_UX_UI.md，依v2任務實作共用shell／元件、買家老師用書搜尋、詳情、書況指南及左側交易燈號。前端沿用既有Figma，不重設計；只做自己的模組並與5／6依契約交接。 |
+| 5 | 我是ReBook NCCU的5號。請讀 docs/AI_START_HERE.md、docs/PARALLEL_CONTRACT.md、docs/FIGMA_STYLE.md、docs/assignments/ROLE_5_PROTOTYPE.md，依v2任務實作contracts／catalog、老師年度章節刊登、聊天室及付款後發布。先交types／fixtures小PR；用共用UI，不代做4或6的頁面。 |
+| 6 | 我是ReBook NCCU的6號。請讀 docs/AI_START_HERE.md、docs/PARALLEL_CONTRACT.md、docs/FIGMA_STYLE.md、docs/assignments/ROLE_6_TESTING.md，依v2任務實作身分驗證、上架費與付款全部mock頁／服務，並統整跨模組測試。不能真實扣款或偽稱正式驗證，真人研究不能編造。 |
 
-## AI 共同工作規則
+## 本版需求與共同規則
 
-1. 先讀根目錄 README.md、CONTRIBUTING.md、docs/TEAM_PLAN.md、docs/MVP_SCOPE.md，再讀自己角色的任務書。`design/README.md` 是歷史紀錄，可能包含舊限制；以實際檔案及本次規格比對現況，不把歷史敘述當已驗證結果。
-2. 先查看 Git 狀態及目前檔案，不覆蓋同學未提交的修改。已有 clone 應先檢查工作區，再於乾淨的 main 執行 `git pull --ff-only`，從最新 main 建立自己的工作分支。採 `codex/ux-*`、`codex/dev-*`、`codex/qa-*` 命名。
-3. 先列出本次要完成的 Issue 與改動檔案，再實際產出。合理可逆事項自行處理；只有缺少關鍵輸入才詢問，並繼續不依賴該輸入的工作。
-4. 程式、畫面和研究有不同完成標準。文件寫好不等於功能做好；AI 走查不等於真人測試；HTML 驗證不等於 Figma 已更新。
-5. 交付時提供改動摘要、檔案位置、操作或驗證步驟、實際結果、未解問題、需要哪個角色接手。Issue 保留代號以便交接。
-6. 不自行新增支付、物流、真實學生驗證、多人即時訊息等範圍；先做既定 MVP。設計或資料契約需更動時，記錄原因、影響與替代方案，通知對應同學。
-7. 不提交密碼、憑證、學號、真實測試者姓名／聯絡方式、原始私訊或未獲同意的影像。`.env.example` 只寫空值或假值。
-8. 交付方式是分支與 PR；請由另一位同學審查。任務書不代表已授權 AI 合併、部署或改 repo 設定。沒有 push 權限可先 fork，再送 PR。
+1. 先讀README、CONTRIBUTING、[MVP_SCOPE](MVP_SCOPE.md)、[TEAM_PLAN](TEAM_PLAN.md)、[平行契約](PARALLEL_CONTRACT.md)、[Figma風格](FIGMA_STYLE.md)及自己的任務書。v2取代舊版：4與6也要寫功能，不再把app全丟給5。
+2. 使用者已確認：左側紅黃綠是交易狀態（available／reserved／sold），不是書況；驗證及付款要完整可操作mock，不寄真信、不扣真款。書況另有章節劃記／習題／筆記資料。
+3. React＋TypeScript＋Vite＋本機持久化；5維護共用types，4維護shell／設定與共用UI，6維護auth／billing。先按契約獨立feature＋stub製作；第一批小PR對齊，不各建不同app或互搶lockfile。
+4. 先看Git狀態，不覆蓋未提交改動；乾淨main先pull，再建codex/ux-*、codex/dev-*或codex/qa-*分支。PR附Issue、檔案、實測、SHA及交接，另一位同學審查；沒有push權限先fork。
+5. 所有新增頁沿用既有Figma視覺；基準取自design/本地來源，不假定遠端檔已更新。未有Figma存取可先做app與規格，不能聲稱已同步Figma。
+6. 商品老師用書與年份未知時明列，不捏造教師背書；費率未確認，示範值集中設定並標註。真實付款、正式驗證、物流及買家購書付款不在本次範圍。
+7. 每人負責自己的功能與自測，6統整並安排交叉驗收，不獨攬全部測試／修正。文件完成不等功能完成，AI測試不等真人研究。
+8. 不提交憑證、學號、真實聯絡資料、原始訪談或未同意影像。模擬付款不收卡號／CVV。公開repo要確保測試資料虛構。
 
-## 三人檔案邊界
+## 模組位置
 
-| 區域 | 主要維護 | 說明 |
-| --- | --- | --- |
-| design/、docs/ux/ | 4 | 視覺、流程、狀態、欄位、設計與畫面驗收；保留既有來源檔 |
-| app/、docs/engineering/ | 5 | MVP 程式、資料持久化、技術說明及開發者功能測試；新程式放 app/，不直接把設計預覽當正式 app |
-| docs/qa/、docs/research/、docs/presentation/ | 6 | 測試、匿名研究整理、整合簡報／展示提綱；研究實際內容由 1–3 提供 |
-| docs/MVP_SCOPE.md、README.md、共同設定 | 依影響協調 | 改資料與功能先跟 4、5、6 對齊；改啟動方式由 5 提 PR；6 整合入口 |
+| 同學 | 程式與文件 |
+| --- | --- |
+| 4 | app設定、App／路由、src/ui/、styles/、features/buyer/；design/、docs/ux/ |
+| 5 | src/contracts.ts、services/storage.ts／catalog.ts／chat.ts、fixtures/、features/seller/／chat/；docs/engineering/ |
+| 6 | services/auth.ts／billing.ts、features/auth/／billing/、config/fees.ts；docs/qa/、research/、presentation/及自己的技術說明 |
 
-這是協作分工，並非禁止必要的小幅跨檔修正；涉及他人主責檔案，PR 必須點名請該同學審查。6 不代替 5 寫整個 app，4 不承擔資料庫與交易邏輯。
+所有路徑、exports、服務、型別、金額／狀態／版本規則在平行契約。以上app路徑是待產出規格，目前不代表已存在；先檢查實際檔案再做。
 
 ## 共同交接格式
 
@@ -55,7 +54,7 @@ cd rebook-campus
 下一位接手角色與所需行動：
 ```
 
-共用流程及畫面代號：S01 示範登入／入口、S02 首頁、S03 搜尋、S04 商品詳情、S05 刊登表單、S06 刊登成功、S07 對話列表、S08 商品對話、S09 個人／我的刊登。這是新規格代號，不要求改寫既有 HTML DOM id。商品狀態 available／sold；展示身分 demo，不能顯示成真實驗證成功。
+畫面與路由以 [平行契約](PARALLEL_CONTRACT.md) 為準。舊S01–S09不足以涵蓋驗證／費用／付款頁，不再作唯一畫面清單。
 
 ## 1、2、3 號不用寫程式或使用 Git
 
@@ -65,7 +64,7 @@ cd rebook-campus
 | --- | --- | --- |
 | 1：問題定義 | 問題陳述、對象與情境、原因與症狀區分、證據來源、原始商業假設、成功指標與待驗證事項 | M1 前給 4、5 定範圍；M4 與 6 對照修正假設 |
 | 2：使用者研究 | 訪談題綱、匿名紀錄與觀察、研究方法與樣本限制、人物誌／旅程、需求排序；協助招募及回饋解讀 | M1 給 4；M3 與 6 合作測試；M4 給匿名證據摘要 |
-| 3：價值與商業 | 利害關係人、各方價值、商業模式／Lean Canvas、可行性、競品與替代做法比較及來源、關鍵風險 | M1 給 4、5 商業限制；M4 交 6 整合 |
+| 3：價值與商業 | 利害關係人、各方價值、上架費定價與付費假設、商業模式／Lean Canvas、可行性、競品與替代做法比較及來源、關鍵風險 | M1 給 4、5 商業限制；M4 交 6 整合 |
 
 可用 Google Docs／Slides、Word、PDF 或共用資料夾交件。每份寫角色、日期、版本、來源及待確認事項；6 將可公開的摘要整理進 repo，原始訪談與個資留在受控共用資料夾。沒有來源或未實際取得的資料留待補，不用 AI 編造。
 
