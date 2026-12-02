@@ -1,6 +1,6 @@
 # 政大信箱真實驗證（Supabase）設定
 
-更新：2026-12-02（4 號）。讓「驗證」真的寄 6 位數驗證碼到 `@nccu.edu.tw` 信箱，收到並輸入正確才算通過，畫面顯示「NCCU email verified · 政大信箱驗證完成」。
+更新：2026-12-02（4 號）。讓「驗證」真的寄 6 位數驗證碼到 `@nccu.edu.tw` 或 `@g.nccu.edu.tw` 信箱，收到並輸入正確才算通過，畫面顯示「NCCU email verified · 政大信箱驗證完成」。
 
 沒有設定時，App 自動退回原本的課堂模擬（示範碼 123456），所以組員不設定也能照常開發。
 
@@ -51,7 +51,7 @@ Supabase 內建寄信只會寄給專案團隊成員，且每小時上限 2 封�
 ### 4. 只允許政大信箱（伺服器端）
 1. SQL Editor 貼上 `app/supabase/nccu_signup_hook.sql` 執行。
 2. Authentication → Hooks → Before User Created → 選 Postgres → 函式 `public.hook_restrict_signup_to_nccu` → 啟用。
-3. 測試：用 gmail 信箱註冊應該被拒（就算繞過前端也一樣）。
+3. 測試：`@nccu.edu.tw`、`@g.nccu.edu.tw` 可以；gmail 等其他信箱應該被拒（就算繞過前端也一樣）。
 
 ### 5. 前端設定
 ```sh
@@ -68,7 +68,7 @@ npm run dev
 
 | 項目 | 規則 | 在哪裡檢查 |
 | --- | --- | --- |
-| 信箱網域 | 只收 `@nccu.edu.tw`（可用 `VITE_NCCU_EMAIL_DOMAINS` 調整） | 前端＋Supabase hook |
+| 信箱網域 | 只收 `@nccu.edu.tw` 與 `@g.nccu.edu.tw`（`VITE_NCCU_EMAIL_DOMAINS` 與 SQL 的 allowed 要一致） | 前端＋Supabase hook |
 | 驗證碼 | 6 位數，5 分鐘到期 | Supabase |
 | 重寄 | 60 秒後才能重寄；重寄後舊的驗證碼失效 | 前端＋Supabase 寄信頻率限制 |
 | 錯誤次數 | 同一組驗證碼錯 5 次要重寄 | 前端（Supabase 另有自己的嘗試限制） |

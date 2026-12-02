@@ -40,12 +40,14 @@ function setup(opts?: { rejectSignup?: boolean }) {
 }
 
 describe('NCCU email verification (Supabase OTP)', () => {
-  it('accepts only @nccu.edu.tw addresses', () => {
+  it('accepts only @nccu.edu.tw and @g.nccu.edu.tw addresses', () => {
     expect(isNccuEmail('111306001@nccu.edu.tw')).toBe(true);
     expect(isNccuEmail(' 111306001@NCCU.EDU.TW ')).toBe(true);
     expect(isNccuEmail('someone@gmail.com')).toBe(false);
     expect(isNccuEmail('x@nccu.edu.tw.evil.com')).toBe(false);
+    expect(isNccuEmail('111306001@g.nccu.edu.tw')).toBe(true);
     expect(isNccuEmail('x@mail.nccu.edu.tw')).toBe(false);
+    expect(isNccuEmail('x@g.nccu.edu.tw.evil.com')).toBe(false);
   });
 
   it('rejects non-NCCU email without sending anything', async () => {

@@ -11,13 +11,13 @@ as $$
 declare
   email text := lower(coalesce(event->'user'->>'email', ''));
   domain text := split_part(email, '@', 2);
-  allowed text[] := array['nccu.edu.tw'];
+  allowed text[] := array['nccu.edu.tw', 'g.nccu.edu.tw'];
 begin
   if email = '' or domain = '' or not (domain = any(allowed)) then
     return jsonb_build_object(
       'error', jsonb_build_object(
         'http_code', 403,
-        'message', 'Only NCCU student email (@nccu.edu.tw) can sign up.'
+        'message', 'Only NCCU email (@nccu.edu.tw or @g.nccu.edu.tw) can sign up.'
       )
     );
   end if;

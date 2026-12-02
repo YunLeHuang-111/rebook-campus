@@ -18,6 +18,7 @@ const SS_KEY = 'rebook.proto.challenge';
 const DEMO_CODE_HINT = '123456';
 const REAL = AUTH_MODE === 'nccu';
 const DOMAIN = NCCU_EMAIL_DOMAINS[0];
+const DOMAINS_TEXT = NCCU_EMAIL_DOMAINS.map((d) => '@' + d).join(' or ');
 
 function readSaved(id: string | null): VerificationChallenge | null {
   if (!id) return null;
@@ -54,7 +55,7 @@ export function VerifyPrototype({ services, navigate, returnTo, search = '' }: V
   async function send() {
     if (busy) return;
     setEmailError(undefined); setCodeError(undefined); setInfo(undefined);
-    if (REAL && !isNccuEmail(email)) { setEmailError(`Use your NCCU student email (…@${DOMAIN}).`); return; }
+    if (REAL && !isNccuEmail(email)) { setEmailError(`Use your NCCU email (${DOMAINS_TEXT}).`); return; }
     setBusy('send');
     const r = await services.auth.beginVerification(email);
     setBusy(null);
@@ -119,7 +120,7 @@ export function VerifyPrototype({ services, navigate, returnTo, search = '' }: V
 
       {REAL ? (
         <MockNotice title="NCCU email verification · 政大信箱驗證">
-          <p>We email a 6-digit code to your <strong>@{DOMAIN}</strong> address. Only NCCU email can sign up. Codes expire in {Math.round(OTP_TTL_SECONDS / 60)} minutes; resend after 60 s; 5 wrong tries max. Check spam if it doesn’t arrive.</p>
+          <p>We email a 6-digit code to your <strong>{DOMAINS_TEXT}</strong> address. Only NCCU email can sign up. Codes expire in {Math.round(OTP_TTL_SECONDS / 60)} minutes; resend after 60 s; 5 wrong tries max. Check spam if it doesn’t arrive.</p>
         </MockNotice>
       ) : (
         <MockNotice title="Demo sign-in · 示範驗證">

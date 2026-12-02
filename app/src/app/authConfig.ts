@@ -13,8 +13,8 @@ export const SUPABASE_ANON_KEY = env.VITE_SUPABASE_ANON_KEY?.trim() || '';
 /** 'nccu'：真的寄信；'mock'：課堂模擬 */
 export const AUTH_MODE: 'nccu' | 'mock' = SUPABASE_URL && SUPABASE_ANON_KEY ? 'nccu' : 'mock';
 
-/** 允許的信箱網域（可用逗號分隔多個，例如 nccu.edu.tw,g.nccu.edu.tw）。伺服器端另有 Supabase hook 再檢查一次。 */
-export const NCCU_EMAIL_DOMAINS: readonly string[] = (env.VITE_NCCU_EMAIL_DOMAINS || 'nccu.edu.tw')
+/** 允許的信箱網域（逗號分隔；預設 nccu.edu.tw 與 g.nccu.edu.tw）。伺服器端另有 Supabase hook 再檢查一次。 */
+export const NCCU_EMAIL_DOMAINS: readonly string[] = (env.VITE_NCCU_EMAIL_DOMAINS || 'nccu.edu.tw,g.nccu.edu.tw')
   .split(',').map((d) => d.trim().toLowerCase().replace(/^@/, '')).filter(Boolean);
 
 /** 驗證碼有效時間（秒）。必須與 Supabase Dashboard「Email OTP Expiration」一致。 */
