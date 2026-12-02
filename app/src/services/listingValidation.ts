@@ -78,7 +78,7 @@ export function collectPublishIssues(x: PublishCheckable): FieldIssue[] {
     else if (charLength(course) > L.courseNameMax) add(`${p}.courseName`, `課程名稱最多 ${L.courseNameMax} 字`);
     if (!isIntInRange(cu.academicYear, L.academicYearMin, L.academicYearMax))
       add(`${p}.academicYear`, `學年度需為民國 ${L.academicYearMin}–${L.academicYearMax} 的整數（不是出版年）`);
-    if (!SEMESTERS.includes(cu.semester)) add(`${p}.semester`, '請選擇學期');
+    if (cu.semester === null || !SEMESTERS.includes(cu.semester)) add(`${p}.semester`, '請選擇學期');
     if (cu.edition.trim() !== edition) add(`${p}.edition`, '老師用書紀錄的版次必須與本書版次一致');
     if (charLength(cu.sourceNote.trim()) > L.sourceNoteMax) add(`${p}.sourceNote`, `來源說明最多 ${L.sourceNoteMax} 字`);
   });
