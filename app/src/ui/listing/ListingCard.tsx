@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { BookCover } from '../BookCover';
 import { TradeStatusIndicator } from '../TradeStatusIndicator';
 import { formatTwd } from '../format';
+import { displayNameOf } from '../people';
 import { conditionSummary } from './condition';
 import { CourseUseLine } from './CourseUseLine';
 
@@ -28,7 +29,7 @@ export interface ListingCardProps {
 export function ListingCard({ listing, href, navigate, matchedUse, mismatch, footer, as: Tag = 'li' }: ListingCardProps) {
   const shown = matchedUse ?? listing.courseUses[0] ?? null;
   const others = listing.courseUses.length - (shown ? 1 : 0);
-  const seller = listing.sellerDisplayName || listing.sellerId;
+  const seller = displayNameOf(listing.sellerId);
 
   return (
     <Tag className={`rb-card-listing rb-card-listing--${listing.tradeStatus}`}>

@@ -1,23 +1,50 @@
 /**
- * Service composition — 4 號維護（App 注入 catalog／chat（5）＋ auth／billing（6））。
+ * Service composition — 4 號維護。依 docs/engineering/ARCHITECTURE.md「在 App 組合服務」。
  *
- * ▶ 替換位置：5、6 的服務合併後，只改這個檔：
- *     import { createStorage } from '../services/storage';
- *     import { createCatalogService } from '../services/catalog';
- *     import { createChatService } from '../services/chat';
- *     import { createAuthService } from '../services/auth';
- *     import { createBillingService } from '../services/billing';
- *   並依契約組合 callbacks，避免循環依賴：
- *     catalog 需要 getCurrentUser、getPaidEntitlement（來自 auth／billing）
- *     billing 需要 getDraft、getCurrentUser（來自 catalog／auth）
- *   以 late-binding（先宣告變數、callback 內再呼叫）組合，App 不重寫付款或聊天邏輯。
- *   實際建構子名稱以 5／6 交接為準。
+ * - catalog、chat：5 號正式服務（services/catalog.ts、chat.ts）。
+ * - auth、billing：6 號尚未合併，暫用 4 號 stubs/authBilling.ts。
+ *   6 號合併後只改本檔：改 import createAuthService／createBillingService，並把 billing 的 getDraft／publishPaidDraft 接上。
+ * catalog 與 billing 互相需要對方，用 late-binding 避免循環依賴。
  */
 import type { Services } from '../contracts';
-import { createStubServices } from '../stubs/stubServices';
+import { createCatalogService } from '../services/catalog';
+import { createChatService } from '../services/chat';
+import { createStubAuthService, createStubBillingService, findUser, resetStubAuth } from '../stubs/authBilling';
+import { ok } from '../contracts';
+import { getSeedListings } from './demoShelf';
+import { setDisplayNameResolver } from '../ui/people';
 
-export const SERVICE_MODE: 'stub' | 'live' = 'stub';
+/** auth／billing 仍是 4 號暫代 */
+export const SERVICE_MODE: 'partial-stub' | 'live' = 'partial-stub';
+
+type ResetFn = () => Promise<unknown>;
+let resetters: ResetFn[] = [];
 
 export function createServices(): Services {
-  return createStubServices();
+  const auth = createStubAuthService();
+  // eslint-disable-next-line prefer-const
+  let billing: Services['billing'];
+  const catalog = createCatalogService(
+    {
+      getCurrentUser: auth.getCurrentUser,
+      getPaidEntitlement: (draftId, orderId, revision) => billing.getPaidEntitlement(draftId, orderId, revision),
+    },
+    { seedListings: getSeedListings },
+  );
+  billing = createStubBillingService();
+  const chat = createChatService({
+    getCurrentUser: auth.getCurrentUser,
+    getListing: catalog.getListing,
+    getUser: async (userId) => ok(findUser(userId)),
+  });
+  // 契約沒有名稱欄位：書卡／詳情的賣家名稱改查 auth（6 號合併後改用其查詢）
+  setDisplayNameResolver((id) => findUser(id)?.displayName);
+  resetters = [catalog.resetDemoData, chat.resetDemoData, async () => resetStubAuth()];
+  return { catalog, chat, auth, billing };
 }
+
+/** 全站「重設示範資料」：分別呼叫各服務的 resetDemoData（6 號合併後加入 auth／billing 的） */
+export async function resetAllDemoData(): Promise<void> {
+  for (const r of resetters) await r();
+}
+

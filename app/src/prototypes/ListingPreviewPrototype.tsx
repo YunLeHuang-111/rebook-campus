@@ -1,17 +1,23 @@
-import { useEffect, useState } from 'react';
-import type { Listing, ListingPreviewPageProps, User } from '../contracts';
+import { useEffect, useRef, useState } from 'react';
+import { paths, type Listing, type ListingPreviewPageProps, type User } from '../contracts';
 import {
   Button, Card, ChapterConditionList, CourseUseLine, EmptyState, ErrorState, ListingCard, LoadingState, MockNotice, PageHeader, VERIFICATION_LABEL,
 } from '../ui';
-import { NO_KNOWN_DEFECTS, PrototypeBanner } from './common';
+import { PrototypeBanner } from './common';
 import { validateForPublish } from './validation';
 
 type Load = { state: 'loading' } | { state: 'error'; message: string; code: string } | { state: 'done'; listing: Listing; me: User | null };
 
-/** 刊登預覽原型：先檢查，再導向 6 號的上架費頁（帶 draftId＋revision）；不自行產生金額或視為已付款。 */
+/**
+ * 刊登預覽原型：先檢查，確認後呼叫 5 號 catalog.submitForPayment(draftId, revision)（草稿 → pendingPayment），
+ * 再導向 6 號的上架費頁 paths.sellerFees(draftId)；不自行產生金額或視為已付款。
+ */
 export function ListingPreviewPrototype({ services, navigate, draftId }: ListingPreviewPageProps) {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string>();
+  const inFlight = useRef(false);
 
   useEffect(() => {
     let alive = true;
@@ -25,7 +31,7 @@ export function ListingPreviewPrototype({ services, navigate, draftId }: Listing
   }, [services, draftId, reloadKey]);
 
   const here = `/sell/${encodeURIComponent(draftId)}/preview`;
-  const header = <PageHeader title="Preview listing" onBack={() => navigate(`/sell?draftId=${encodeURIComponent(draftId)}`)} backLabel="Back to edit" />;
+  const header = <PageHeader title="Preview listing" onBack={() => navigate(paths.editDraft(draftId))} backLabel="Back to edit" />;
 
   if (load.state === 'loading') return <div className="proto-page">{header}<LoadingState /></div>;
   if (load.state === 'error') {
@@ -40,7 +46,21 @@ export function ListingPreviewPrototype({ services, navigate, draftId }: Listing
   }
 
   const { listing, me } = load;
-  const errors = validateForPublish(listing, { noKnownDefects: listing.defects.length === 1 && listing.defects[0] === NO_KNOWN_DEFECTS });
+  const errors = validateForPublish(listing);
+
+  async function continueToFee() {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    setSubmitting(true);
+    setSubmitError(undefined);
+    const r = await services.catalog.submitForPayment(listing.id, listing.revision);
+    inFlight.current = false;
+    setSubmitting(false);
+    if (r.ok) { navigate(paths.sellerFees(listing.id)); return; }
+    if (r.error.code === 'UNVERIFIED') { navigate(paths.verify(here)); return; }
+    if (r.error.code === 'CONFLICT') { setSubmitError('This draft changed in another tab. Reloaded the latest version — check it and try again.'); setReloadKey((n) => n + 1); return; }
+    setSubmitError(`${r.error.message} (${r.error.code})`);
+  }
   const problems = [...new Set(Object.values(errors))];
   const verified = me?.verificationStatus === 'demoVerified';
   const published = listing.publicationStatus === 'published';
@@ -51,7 +71,7 @@ export function ListingPreviewPrototype({ services, navigate, draftId }: Listing
       {header}
       <p className="proto-sub">This is how buyers will see your book. Status: <strong>{listing.publicationStatus === 'pendingPayment' ? 'Waiting for listing fee' : published ? 'Published' : 'Draft'}</strong> · revision {listing.revision}</p>
 
-      <ListingCard as="div" listing={listing} href={`/sell?draftId=${encodeURIComponent(listing.id)}`} navigate={navigate} />
+      <ListingCard as="div" listing={listing} href={paths.editDraft(listing.id)} navigate={navigate} />
 
       <section className="proto-section" aria-labelledby="pv-course">
         <h2 id="pv-course">Teacher &amp; course use</h2>
@@ -82,15 +102,18 @@ export function ListingPreviewPrototype({ services, navigate, draftId }: Listing
 
       <div className="proto-sticky-actions">
         <div className="proto-row-actions">
-          <Button variant="secondary" onClick={() => navigate(`/sell?draftId=${encodeURIComponent(listing.id)}`)} disabled={published}>Edit</Button>
+          <Button variant="secondary" onClick={() => navigate(paths.editDraft(listing.id))} disabled={published}>Edit</Button>
           {published ? (
             <Button onClick={() => navigate(`/books/${encodeURIComponent(listing.id)}`)}>View listing</Button>
           ) : !verified ? (
             <Button icon="shield" disabled={problems.length > 0} onClick={() => navigate(`/verify?returnTo=${encodeURIComponent(here)}`)}>Verify to continue</Button>
           ) : (
-            <Button disabled={problems.length > 0} onClick={() => navigate(`/seller/fees?draftId=${encodeURIComponent(listing.id)}&revision=${listing.revision}`)}>Continue to listing fee</Button>
+            <Button disabled={problems.length > 0} loading={submitting} onClick={continueToFee}>
+              {listing.publicationStatus === 'pendingPayment' ? 'Go to listing fee' : 'Continue to listing fee'}
+            </Button>
           )}
         </div>
+        {submitError && <p className="proto-error" role="alert">{submitError}</p>}
       </div>
     </div>
   );

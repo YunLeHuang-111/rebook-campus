@@ -1,0 +1,17 @@
+{
+  "//": "只給 5 號自檢的型別檢查用；app 的正式 tsconfig 由 4 號維護",
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM"],
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true,
+    "types": []
+  },
+  "//include": "4 號調整：只含 5 號的純 TS 模組；src 其他 React 檔由 app 的 tsconfig.app.json 檢查",
+  "include": ["../src/contracts.ts", "../src/services/**/*.ts", "../src/fixtures/**/*.ts", "./**/*.ts"]
+}

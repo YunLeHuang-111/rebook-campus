@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { AuthService, User } from '../contracts';
 import { Badge, Button, Card, SelectField, VERIFICATION_LABEL } from '../ui';
-import { resetStubData } from '../stubs/stubServices';
+import { resetAllDemoData } from './services';
 
 interface Props {
   auth: AuthService;
@@ -38,7 +38,7 @@ export function DemoIdentityPanel({ auth, users, onChanged, navigate }: Props) {
   return (
     <Card tone="field" as="section" aria-label="Demo identity">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <p style={{ fontSize: 13, fontWeight: 600 }}>Demo identity (stub · same browser only)</p>
+        <p style={{ fontSize: 13, fontWeight: 600 }}>Demo identity (same browser only)</p>
         <SelectField
           label="Act as"
           value={current?.id ?? ''}
@@ -49,7 +49,7 @@ export function DemoIdentityPanel({ auth, users, onChanged, navigate }: Props) {
         />
         <Button variant="secondary" icon="mail" onClick={() => navigate('/verify')}>Try sign-up flow (Figma 01 → 02)</Button>
         <Button variant="text" onClick={() => {
-          if (window.confirm('Reset all demo drafts, chats and identity in this browser?')) { resetStubData(); window.location.assign('/'); }
+          if (window.confirm('Reset all demo drafts, chats and identity in this browser?')) { void resetAllDemoData().then(() => window.location.assign('/')); }
         }}>Reset demo data</Button>
         {current && (
           <Badge tone={current.verificationStatus === 'demoVerified' ? 'success' : 'warning'} icon="shield">

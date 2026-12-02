@@ -14,8 +14,8 @@ type Sort = 'newest' | 'priceAsc' | 'priceDesc';
 
 function sortListings(ls: Listing[], sort: Sort): Listing[] {
   const a = [...ls];
-  if (sort === 'priceAsc') a.sort((x, y) => x.priceTwd - y.priceTwd);
-  else if (sort === 'priceDesc') a.sort((x, y) => y.priceTwd - x.priceTwd);
+  if (sort === 'priceAsc') a.sort((x, y) => (x.priceTwd ?? 0) - (y.priceTwd ?? 0));
+  else if (sort === 'priceDesc') a.sort((x, y) => (y.priceTwd ?? 0) - (x.priceTwd ?? 0));
   else a.sort((x, y) => y.updatedAt.localeCompare(x.updatedAt));
   return a;
 }

@@ -1,5 +1,6 @@
-/** SearchQuery ⇄ URL query string, so filters survive back/forward and reload (T09). */
-import type { SearchQuery, Semester, TradeStatus } from '../../contracts';
+/** BuyerQuery ⇄ URL query string, so filters survive back/forward and reload (T09). */
+import type { Semester, TradeStatus } from '../../contracts';
+import type { BuyerQuery } from './matching';
 
 const SEMESTERS: Semester[] = ['first', 'second', 'summer'];
 const STATUSES: TradeStatus[] = ['available', 'reserved', 'sold'];
@@ -16,9 +17,9 @@ function text(v: string | null): string | undefined {
   return t ? t.slice(0, 200) : undefined;
 }
 
-export function parseSearchQuery(search: string): SearchQuery {
+export function parseSearchQuery(search: string): BuyerQuery {
   const p = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search);
-  const q: SearchQuery = {};
+  const q: BuyerQuery = {};
   const keyword = text(p.get('q'));
   const department = text(p.get('dept'));
   const college = text(p.get('college'));
@@ -44,7 +45,7 @@ export function parseSearchQuery(search: string): SearchQuery {
   return q;
 }
 
-export function searchQueryToString(q: SearchQuery): string {
+export function searchQueryToString(q: BuyerQuery): string {
   const p = new URLSearchParams();
   if (q.keyword?.trim()) p.set('q', q.keyword.trim());
   if (q.college?.trim()) p.set('college', q.college.trim());
@@ -61,21 +62,21 @@ export function searchQueryToString(q: SearchQuery): string {
   return s ? `?${s}` : '';
 }
 
-export function searchPath(q: SearchQuery): string {
+export function searchPath(q: BuyerQuery): string {
   return `/search${searchQueryToString(q)}`;
 }
 
 const LAST_QUERY_KEY = 'rebook.buyer.lastQuery'; // 4 號自己的 sessionStorage key
 
 /** Remember the last search so the detail page can highlight the matching course record. */
-export function rememberLastQuery(q: SearchQuery): void {
+export function rememberLastQuery(q: BuyerQuery): void {
   try { sessionStorage.setItem(LAST_QUERY_KEY, JSON.stringify(q)); } catch { /* ignore */ }
 }
 
-export function readLastQuery(): SearchQuery {
+export function readLastQuery(): BuyerQuery {
   try {
     const raw = sessionStorage.getItem(LAST_QUERY_KEY);
-    return raw ? parseSearchQuery(searchQueryToString(JSON.parse(raw) as SearchQuery)) : {};
+    return raw ? parseSearchQuery(searchQueryToString(JSON.parse(raw) as BuyerQuery)) : {};
   } catch {
     return {};
   }

@@ -2,8 +2,9 @@ import { DEPARTMENTS, getDepartment } from '../reference/nccu';
 import type { Semester, VerificationStatus } from '../contracts';
 
 /** "NT$ 1,000" — Figma price format (space after NT$). */
-export function formatTwd(amount: number): string {
-  return `NT$ ${amount.toLocaleString('en-US')}`;
+/** 書價；草稿未填（null）顯示「Price not set」 */
+export function formatTwd(amount: number | null): string {
+  return amount === null ? 'Price not set' : `NT$ ${amount.toLocaleString('en-US')}`;
 }
 
 export const SEMESTER_LABEL: Record<Semester, string> = {
@@ -13,7 +14,8 @@ export const SEMESTER_LABEL: Record<Semester, string> = {
 };
 
 /** 民國學年度 + 學期，e.g. "AY 115 · 1st semester (115-1)". */
-export function formatAcademicTerm(academicYear: number, semester: Semester): string {
+export function formatAcademicTerm(academicYear: number | null, semester: Semester | null): string {
+  if (academicYear === null || semester === null) return academicYear === null ? 'Term not set' : `AY ${academicYear}`;
   const code = semester === 'summer' ? `${academicYear}-summer` : `${academicYear}-${semester === 'first' ? 1 : 2}`;
   return `AY ${academicYear} · ${SEMESTER_LABEL[semester]} (${code})`;
 }

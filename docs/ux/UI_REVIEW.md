@@ -58,3 +58,5 @@ puppeteer 視窗模擬 360／390／402：書架頁、科系目錄、ECON／MIS�
 | Popular Courses ＝刊登數最多的課程 | 沒有瀏覽或銷售資料；頁面明示定義 |
 | 書架頁、科系頁 Figma 沒有 | 依同一元件系統延伸（卡片色、圓角、Chip、PageHeader）；待使用者確認或補 Figma |
 | 示範老師皆「（虛構）」 | 不把真實教師與虛構書單綁定 |
+
+> 2026-12-02 合併 5 號服務後重測：科系書架、學院搜尋、未驗證→驗證、買家開對話＋送訊、賣家收件匣顯示買家名稱、存草稿→`/sell/:id/edit`→預覽→`submitForPayment`→`/seller/fees`、個人頁草稿顯示「Waiting for listing fee」、賣家改交易燈號同步到詳情、重設示範資料；360／390／402 無橫向溢出、無 console 錯誤。

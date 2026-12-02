@@ -21,7 +21,7 @@ import { PendingRoutePage } from './app/PendingRoutePage';
 import { matchRoute, safeReturnTo, type MatchedRoute, type RouteName } from './app/routes';
 import { useLocationPath } from './app/useLocation';
 import { SERVICE_MODE } from './app/services';
-import { listDemoUsers } from './stubs/stubServices';
+import { listDemoUsers } from './stubs/authBilling';
 
 interface RenderArgs {
   deps: PageDeps;
@@ -43,6 +43,7 @@ const PAGES: Record<RouteName, ((a: RenderArgs) => ReactNode) | null> = {
   preferences: (a) => <PreferencesPage {...a.deps} returnTo={a.returnTo} />,
   // 5 — 暫接 4 號設計原型（prototypes/）；5 號正式頁合併後改接 features/seller、features/chat
   sell: (a) => <ListingFormPrototype {...a.deps} search={a.search} />,
+  sellEdit: (a) => <ListingFormPrototype {...a.deps} search={a.search} draftId={a.params.draftId} />,
   sellPreview: (a) => <ListingPreviewPrototype {...a.deps} draftId={a.params.draftId} />,
   sellSuccess: (a) => <ListingSuccessPrototype {...a.deps} listingId={a.params.listingId} />,
   profile: (a) => <ProfilePrototype {...a.deps} />,
@@ -59,7 +60,7 @@ const PAGES: Record<RouteName, ((a: RenderArgs) => ReactNode) | null> = {
 const PAGE_TITLE: Record<RouteName, string> = {
   home: 'Home', search: 'Search', bookDetail: 'Book details', conditionGuide: 'Condition guide',
   browse: 'All Courses', browseCollection: 'Courses', departments: 'Departments', department: 'Department', preferences: 'Preferences',
-  sell: 'Sell a book', sellPreview: 'Preview listing', sellSuccess: 'Listing published', profile: 'My profile',
+  sell: 'Sell a book', sellEdit: 'Edit draft', sellPreview: 'Preview listing', sellSuccess: 'Listing published', profile: 'My profile',
   inbox: 'Messages', chat: 'Chat',
   verifyEmail: 'Verify email', verifyCode: 'Enter code', verifyResult: 'Verification result',
   sellerFees: 'Listing fee', checkout: 'Checkout', paymentResult: 'Payment result', billing: 'Billing history',
@@ -69,7 +70,7 @@ const PAGE_TITLE: Record<RouteName, string> = {
 const NAV_TAB: Record<RouteName, NavTab | null | 'hidden'> = {
   home: 'home', search: 'search', bookDetail: 'home', conditionGuide: 'home',
   browse: 'home', browseCollection: 'home', departments: 'home', department: 'home', preferences: 'hidden',
-  sell: 'sell', sellPreview: 'sell', sellSuccess: 'sell', profile: 'profile', inbox: 'chat', chat: 'hidden',
+  sell: 'sell', sellEdit: 'sell', sellPreview: 'sell', sellSuccess: 'sell', profile: 'profile', inbox: 'chat', chat: 'hidden',
   verifyEmail: 'hidden', verifyCode: 'hidden', verifyResult: 'hidden',
   sellerFees: 'sell', checkout: 'hidden', paymentResult: 'sell', billing: 'profile',
 };
@@ -102,12 +103,12 @@ export function App({ services }: { services: Services }) {
       );
   }
 
-  const showDemoPanel = SERVICE_MODE === 'stub' && route?.def.name === 'home';
+  const showDemoPanel = SERVICE_MODE !== 'live' && route?.def.name === 'home';
 
   return (
     <div className="app-frame">
-      {SERVICE_MODE === 'stub' && (
-        <p className="app-stub-banner" role="note">Stub data · roles 5/6 services not merged yet · 示範資料</p>
+      {SERVICE_MODE !== 'live' && (
+        <p className="app-stub-banner" role="note">Demo data · role 6 sign-in &amp; payment still stubbed · 示範資料</p>
       )}
       <main className="app-main" key={`${path}#${sessionKey}`}>
         {content}

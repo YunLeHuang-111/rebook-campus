@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Conversation, Listing, Message, PageDeps, User } from '../contracts';
-import { Chip, EmptyState, ErrorState, Icon, LoadingState, PageHeader, TRADE_STATUS_META, TextField, formatTwd } from '../ui';
+import { Chip, EmptyState, ErrorState, Icon, LoadingState, PageHeader, TRADE_STATUS_META, TextField, displayNameOf, formatTwd } from '../ui';
 import { Avatar, PrototypeBanner, formatListTime } from './common';
 
 export interface InboxPrototypeProps extends PageDeps { search?: string }
@@ -28,7 +28,7 @@ export function InboxPrototype({ services, navigate, search = '' }: InboxPrototy
       const rows = await Promise.all(cr.data.map(async (convo): Promise<Row> => {
         const [lr, mr] = await Promise.all([services.catalog.getListing(convo.listingId), services.chat.listMessages(convo.id)]);
         const role = convo.buyerId === me?.id ? 'buying' : 'selling';
-        const other = role === 'buying' ? (convo.sellerDisplayName ?? convo.sellerId) : (convo.buyerDisplayName ?? convo.buyerId);
+        const other = role === 'buying' ? displayNameOf(convo.sellerId) : displayNameOf(convo.buyerId);
         return { convo, listing: lr.ok ? lr.data : null, last: mr.ok && mr.data.length ? mr.data[mr.data.length - 1] : null, role, other };
       }));
       if (!alive) return;

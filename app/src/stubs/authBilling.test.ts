@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CODE_TTL_MS, DEMO_CODE, RESEND_COOLDOWN_MS, createStubServices } from './stubServices';
+import { CODE_TTL_MS, DEMO_CODE, RESEND_COOLDOWN_MS, createStubAuthService } from './authBilling';
 
 afterEach(() => { localStorage.clear(); vi.restoreAllMocks(); });
 
 describe('mock email verification (rules enforced in the service)', () => {
   it('rejects bad email; new email creates an unverified demo identity', async () => {
-    const s = createStubServices();
+    const s = { auth: createStubAuthService() };
     expect((await s.auth.beginVerification('not-an-email')).ok).toBe(false);
     const c = await s.auth.beginVerification('new.student@example.test');
     if (!c.ok) throw new Error(c.error.message);
@@ -15,8 +15,8 @@ describe('mock email verification (rules enforced in the service)', () => {
   });
 
   it('wrong codes count down, then lock; correct code marks demoVerified', async () => {
-    const s = createStubServices();
-    const c = await s.auth.beginVerification('wayne@example.test');
+    const s = { auth: createStubAuthService() };
+    const c = await s.auth.beginVerification('guest@example.com');
     if (!c.ok) throw new Error();
     const bad = await s.auth.verifyCode(c.data.id, '000000');
     expect(!bad.ok && bad.error.message).toMatch(/4 tries left/);
@@ -26,8 +26,8 @@ describe('mock email verification (rules enforced in the service)', () => {
   });
 
   it('expired code is refused', async () => {
-    const s = createStubServices();
-    const c = await s.auth.beginVerification('wayne@example.test');
+    const s = { auth: createStubAuthService() };
+    const c = await s.auth.beginVerification('guest@example.com');
     if (!c.ok) throw new Error();
     const t0 = Date.now();
     vi.spyOn(Date, 'now').mockReturnValue(t0 + CODE_TTL_MS + 1000);
@@ -36,8 +36,8 @@ describe('mock email verification (rules enforced in the service)', () => {
   });
 
   it('resend has a cooldown and invalidates the old code', async () => {
-    const s = createStubServices();
-    const c = await s.auth.beginVerification('wayne@example.test');
+    const s = { auth: createStubAuthService() };
+    const c = await s.auth.beginVerification('guest@example.com');
     if (!c.ok) throw new Error();
     const soon = await s.auth.resendCode(c.data.id);
     expect(!soon.ok && soon.error.code).toBe('RESEND_TOO_SOON');

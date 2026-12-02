@@ -81,7 +81,7 @@ BookTile：直式卡片，[燈號 rail｜書封] 在上，書名（兩行）、�
 
 | 路由 | 原型 | Figma | 重點 |
 | --- | --- | --- | --- |
-| /sell（?draftId= 編輯） | ListingFormPrototype | 07 | 封面（本機 data URL ≤400 KB）、書名、版次＋書價、作者、描述；老師用書紀錄（科系、老師、課程、民國學年度、學期、來源備註，最多 10 筆，版次跟商品一致）；逐章書況（揭露程度、總章數、可增刪章節、一鍵補 1–N 章）；其他瑕疵或「No known defects」；Save draft／Preview listing。Preview 跑 validation.ts（契約發布欄位規則），錯誤列在頂部並保留輸入 |
+| /sell、/sell/:draftId/edit（編輯草稿） | ListingFormPrototype | 07 | 封面（本機 data URL ≤400 KB）、書名、版次＋書價、作者、描述；老師用書紀錄（科系、老師、課程、民國學年度、學期、來源備註，最多 10 筆，版次跟商品一致）；逐章書況（揭露程度、總章數、可增刪章節、一鍵補 1–N 章）；其他瑕疵或「No known defects」；Save draft／Preview listing。Preview 跑 validation.ts（契約發布欄位規則），錯誤列在頂部並保留輸入 |
 | /sell/:draftId/preview | ListingPreviewPrototype | — | 買家看到的卡片、課程紀錄、章節；未通過驗證列問題；未驗證 → /verify?returnTo=預覽；已驗證 → `/seller/fees?draftId=…&revision=…`（6 號）。**不在此發布、不產生金額** |
 | /sell/:listingId/success | ListingSuccessPrototype | 10 | 只有 publicationStatus=published 才顯示成功，否則「Not published yet」 |
 | /profile | ProfilePrototype | 08 | 身分＋「Demo verified · 示範驗證完成」、統計（Active／Sold／Drafts，取代沒有資料的評分）、Published／Drafts 切換；已發布卡片下方交易狀態按鈕（available↔reserved、→sold 需二次確認、sold 終態）；選單 My messages／Listing fees & payments（/billing）／Condition guide |
@@ -92,7 +92,11 @@ Figma 有但未做（無契約資料）：收藏（Saved books、愛心）、偏
 
 ## 待 5 確認
 
-0. `CourseUse.department`、`SearchQuery.department`（科系）；`Conversation.buyerDisplayName／sellerDisplayName`（聊天列表需顯示對方名稱）；「無已知瑕疵」目前存成 `defects: ['No known defects']`。
-1. `Listing.sellerDisplayName?: string`（選填、向後相容）：詳情需要顯示賣家名稱，契約沒有「依 id 取使用者」的方法。若不加，UI 會顯示 sellerId。
-2. catalog.search 文字欄位是否採「包含」比對（見上）。
-3. `listOwnOrders` 回傳是否為陣列（契約表寫 FeeOrder，stub 型別先用陣列；屬 6）。
+2026-12-02 合併 5 號服務（PR #10–#13）後的狀態：
+
+- ✅ 「無已知瑕疵」改用 5 號契約的 `noKnownDefects: boolean`。
+- ✅ 搜尋文字欄位採「包含」比對：5 號 `matchesQuery` 與 4 號 `matching.ts` 一致（有測試逐筆比對）。
+- ✅ `listOwnOrders` 回傳陣列（5 號契約已標註）。
+- ✅ 賣家／對話對象名稱：不加欄位，改以 userId 查示範身分（`ui/people.ts`，App 換成 auth 的查詢；chat 用 `ChatDeps.getUser`）。
+- ⏳ **待 5 號確認**：`CourseUse.department?`、`CourseUseInput.department?`（選填，向後相容，contracts.ts 標「4 號提議」）。科系、學院篩選不改 `SearchQuery`，由 4 號在 `catalog.search` 結果上以「同一筆 CourseUse」過濾。
+- ⏳ **待 5 號確認**：`CatalogOptions.seedListings?`（App 以此加入 4 號的依科系示範書 `app/demoShelf.ts`；5 號自檢沿用預設資料）、saveDraft 保存 `department`、fixtures 的會計學／個體經濟學帶入科系代碼。

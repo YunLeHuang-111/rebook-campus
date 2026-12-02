@@ -44,5 +44,3 @@ export function formatStamp(iso: string, now = new Date()): string {
   return `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${time}`;
 }
 
-/** 「無已知瑕疵」的保存方式：defects 只含此字串（待 5 確認正式表示法）。 */
-export const NO_KNOWN_DEFECTS = 'No known defects';

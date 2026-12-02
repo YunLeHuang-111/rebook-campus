@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import type { Listing, PageDeps, SearchQuery, TradeStatus } from '../../contracts';
+import type { Listing, PageDeps, TradeStatus } from '../../contracts';
 import {
   Button, Chip, EmptyState, ErrorState, Icon, ListingCard, LoadingState, SEMESTER_LABEL, SelectField, TextField,
   TRADE_STATUS_META, departmentLabel, formatTwd,
 } from '../../ui';
 import { COLLEGES, DEPARTMENTS, getCollege, getDepartment, requiredCoursesOf } from '../../reference/nccu';
-import { findMatchingCourseUse, hasCourseConditions } from './matching';
+import { findMatchingCourseUse, hasCourseConditions, searchListings, type BuyerQuery } from './matching';
 import { bookPath } from './paths';
 import { parseSearchQuery, rememberLastQuery, searchPath } from './queryParams';
 
@@ -29,7 +29,7 @@ interface Draft {
   tradeStatus: '' | TradeStatus;
 }
 
-function toDraft(q: SearchQuery): Draft {
+function toDraft(q: BuyerQuery): Draft {
   return {
     keyword: q.keyword ?? '',
     college: q.college ?? getDepartment(q.department)?.collegeId ?? '',
@@ -43,8 +43,8 @@ function toDraft(q: SearchQuery): Draft {
   };
 }
 
-function toQuery(d: Draft): SearchQuery {
-  const q: SearchQuery = {};
+function toQuery(d: Draft): BuyerQuery {
+  const q: BuyerQuery = {};
   if (d.keyword.trim()) q.keyword = d.keyword.trim();
   // 有科系時學院由科系決定，只送 department；只選學院時送 college
   if (d.department) q.department = d.department;
@@ -67,7 +67,7 @@ function collectFacets(listings: Listing[]): Facets {
     for (const u of l.courseUses) {
       if (u.teacherName.trim()) teachers.add(u.teacherName.trim());
       if (u.courseName.trim()) courses.add(u.courseName.trim());
-      years.add(u.academicYear);
+      if (u.academicYear !== null) years.add(u.academicYear);
       if (u.edition.trim()) editions.add(u.edition.trim());
     }
   }
@@ -76,8 +76,8 @@ function collectFacets(listings: Listing[]): Facets {
 }
 
 /** Human-readable active filters, each removable. */
-function activeFilters(q: SearchQuery): { key: keyof SearchQuery | 'price'; label: string }[] {
-  const out: { key: keyof SearchQuery | 'price'; label: string }[] = [];
+function activeFilters(q: BuyerQuery): { key: keyof BuyerQuery | 'price'; label: string }[] {
+  const out: { key: keyof BuyerQuery | 'price'; label: string }[] = [];
   if (q.keyword) out.push({ key: 'keyword', label: `“${q.keyword}”` });
   if (q.college) out.push({ key: 'college', label: `College: ${getCollege(q.college)?.name ?? q.college}` });
   if (q.department) out.push({ key: 'department', label: `Dept: ${departmentLabel(q.department)}` });
@@ -109,7 +109,7 @@ export function SearchPage({ services, navigate, search = '' }: SearchPageProps)
     let alive = true;
     setLoad({ state: 'loading' });
     rememberLastQuery(query);
-    services.catalog.search(query).then((r) => {
+    searchListings(services, query).then((r) => {
       if (!alive) return;
       if (r.ok) setLoad({ state: 'done', listings: r.data });
       else setLoad({ state: 'error', message: r.error.message, code: r.error.code });
@@ -131,7 +131,7 @@ export function SearchPage({ services, navigate, search = '' }: SearchPageProps)
     navigate(searchPath(toQuery(draft)));
   }
 
-  function removeFilter(key: keyof SearchQuery | 'price') {
+  function removeFilter(key: keyof BuyerQuery | 'price') {
     const next = { ...query };
     if (key === 'price') { delete next.minPrice; delete next.maxPrice; } else delete next[key];
     navigate(searchPath(next));

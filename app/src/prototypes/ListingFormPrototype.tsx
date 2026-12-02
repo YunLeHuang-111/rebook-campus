@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import type {
-  ChapterCondition, ChapterDisclosure, CourseUse, DraftInput, ExercisesLevel, HighlightingLevel, Listing, NotesLevel, PageDeps, Semester,
+  ChapterCondition, ChapterDisclosure, CourseUseInput, DraftInput, ExercisesLevel, HighlightingLevel, Listing, NotesLevel, PageDeps, Semester,
 } from '../contracts';
+import { paths } from '../contracts';
 import {
   BookCover, Button, DEPARTMENT_OPTIONS, ErrorState, Icon, LoadingState, MockNotice, SEMESTER_LABEL, SelectField, TextField,
 } from '../ui';
-import { NO_KNOWN_DEFECTS, PrototypeBanner } from './common';
+import { PrototypeBanner } from './common';
 import { validateForPublish, type PublishErrors } from './validation';
 
 /**
@@ -14,6 +15,8 @@ import { validateForPublish, type PublishErrors } from './validation';
  */
 export interface ListingFormPrototypeProps extends PageDeps {
   search?: string;
+  /** /sell/:draftId/edit（5 號 paths.editDraft）；舊連結 /sell?draftId= 仍可用 */
+  draftId?: string;
 }
 
 const MAX_COVER_BYTES = 400 * 1024; // 本機 data URL 限制（原型值；5 號記錄正式限制）
@@ -37,12 +40,12 @@ const EMPTY: Form = {
 };
 
 function fromListing(l: Listing): Form {
-  const noKnown = l.defects.length === 1 && l.defects[0] === NO_KNOWN_DEFECTS;
+  const noKnown = l.noKnownDefects;
   return {
-    title: l.title, author: l.author, edition: l.edition, price: l.priceTwd ? String(l.priceTwd) : '', description: l.description, coverUrl: l.coverUrl,
+    title: l.title, author: l.author, edition: l.edition, price: l.priceTwd ? String(l.priceTwd) : '', description: l.description, coverUrl: l.coverUrl ?? '',
     courses: l.courseUses.length ? l.courseUses.map((u) => ({
       key: k(), id: u.id, department: u.department ?? '', teacherName: u.teacherName, courseName: u.courseName,
-      academicYear: String(u.academicYear || ''), semester: u.semester, sourceNote: u.sourceNote,
+      academicYear: String(u.academicYear ?? ''), semester: u.semester ?? '', sourceNote: u.sourceNote,
     })) : [newCourse()],
     disclosure: l.chapterDisclosure, totalChapters: l.totalChapters ? String(l.totalChapters) : '',
     chapters: l.chapterConditions.map((c) => ({ key: k(), chapterNumber: String(c.chapterNumber), chapterTitle: c.chapterTitle, highlighting: c.highlighting, exercises: c.exercises, notes: c.notes, noteText: c.noteText, photoUrls: c.photoUrls })),
@@ -54,13 +57,17 @@ const intOrNaN = (s: string) => (/^\d+$/.test(s.trim()) ? Number(s.trim()) : NaN
 
 function toDraftInput(f: Form, id?: string): DraftInput {
   const edition = f.edition.trim();
-  const courseUses: CourseUse[] = f.courses
+  // 草稿可不完整：未填的學年度／學期存 null（5 號契約）；id 由服務決定是否沿用
+  const courseUses: CourseUseInput[] = f.courses
     .filter((c) => c.teacherName.trim() || c.courseName.trim() || c.academicYear.trim() || c.semester || c.department)
-    .map((c) => ({
-      id: c.id, teacherName: c.teacherName.trim(), courseName: c.courseName.trim(), academicYear: intOrNaN(c.academicYear) || 0,
-      semester: (c.semester || 'first') as Semester, edition, sourceType: 'sellerReported', sourceNote: c.sourceNote.trim(),
-      ...(c.department ? { department: c.department } : {}),
-    }));
+    .map((c) => {
+      const year = intOrNaN(c.academicYear);
+      return {
+        id: c.id, teacherName: c.teacherName.trim(), courseName: c.courseName.trim(), academicYear: Number.isNaN(year) ? null : year,
+        semester: c.semester || null, sourceNote: c.sourceNote.trim(),
+        ...(c.department ? { department: c.department } : {}),
+      };
+    });
   const chapterConditions: ChapterCondition[] = f.chapters.map((c) => ({
     chapterNumber: intOrNaN(c.chapterNumber), chapterTitle: c.chapterTitle.trim(), highlighting: c.highlighting, exercises: c.exercises,
     notes: c.notes, noteText: c.noteText.trim(), photoUrls: c.photoUrls,
@@ -68,30 +75,30 @@ function toDraftInput(f: Form, id?: string): DraftInput {
   const total = intOrNaN(f.totalChapters);
   return {
     ...(id ? { id } : {}),
-    title: f.title.trim(), author: f.author.trim(), edition, priceTwd: intOrNaN(f.price) || 0, description: f.description.trim(), coverUrl: f.coverUrl,
+    title: f.title.trim(), author: f.author.trim(), edition, priceTwd: Number.isNaN(intOrNaN(f.price)) ? null : intOrNaN(f.price),
+    description: f.description.trim(), coverUrl: f.coverUrl || null,
     courseUses, chapterConditions, chapterDisclosure: f.disclosure, totalChapters: Number.isNaN(total) ? null : total,
-    defects: f.noKnownDefects ? [NO_KNOWN_DEFECTS] : f.defectsText.split('\n').map((d) => d.trim()).filter(Boolean),
+    defects: f.noKnownDefects ? [] : f.defectsText.split('\n').map((d) => d.trim()).filter(Boolean),
+    noKnownDefects: f.noKnownDefects,
   };
 }
 
 /** Validate exactly what will be saved (same rules for preview and publish). */
 function validateForm(f: Form): PublishErrors {
   const d = toDraftInput(f);
-  const e = validateForPublish({
-    title: d.title ?? '', edition: d.edition ?? '', author: d.author ?? '', description: d.description ?? '', priceTwd: intOrNaN(f.price),
+  const year = (s: string) => (Number.isNaN(intOrNaN(s)) ? null : intOrNaN(s));
+  return validateForPublish({
+    ...d,
     // 驗證每一列（包含空白列），而不是只驗證有填的列，讓錯誤訊息對得到畫面上的 course.{i}
     courseUses: f.courses.map((c) => ({
-      id: c.id, teacherName: c.teacherName, courseName: c.courseName, academicYear: intOrNaN(c.academicYear),
-      semester: (c.semester || 'unset') as Semester, edition: d.edition ?? '', sourceType: 'sellerReported' as const, sourceNote: '',
+      id: c.id, teacherName: c.teacherName, courseName: c.courseName, academicYear: year(c.academicYear),
+      semester: c.semester || null, edition: d.edition, sourceType: 'sellerReported' as const, sourceNote: c.sourceNote,
     })),
-    chapterConditions: d.chapterConditions ?? [], chapterDisclosure: f.disclosure,
-    totalChapters: f.totalChapters.trim() ? intOrNaN(f.totalChapters) : null, defects: d.defects ?? [],
-  }, { noKnownDefects: f.noKnownDefects });
-  return e;
+  });
 }
 
-export function ListingFormPrototype({ services, navigate, search = '' }: ListingFormPrototypeProps) {
-  const draftId = useMemo(() => new URLSearchParams(search).get('draftId') ?? undefined, [search]);
+export function ListingFormPrototype({ services, navigate, search = '', draftId: routeDraftId }: ListingFormPrototypeProps) {
+  const draftId = useMemo(() => routeDraftId ?? new URLSearchParams(search).get('draftId') ?? undefined, [routeDraftId, search]);
   const [form, setForm] = useState<Form>(EMPTY);
   const [revision, setRevision] = useState<number>();
   const [loading, setLoading] = useState(Boolean(draftId));
@@ -151,7 +158,7 @@ export function ListingFormPrototype({ services, navigate, search = '' }: Listin
     if (!r.ok) { setServerError(`${r.error.message} (${r.error.code})`); return; }
     setRevision(r.data.revision);
     if (kind === 'preview') navigate(`/sell/${encodeURIComponent(r.data.id)}/preview`);
-    else if (!draftId) navigate(`/sell?draftId=${encodeURIComponent(r.data.id)}`);
+    else if (!draftId) navigate(paths.editDraft(r.data.id));
     else setNotice(`Draft saved · revision ${r.data.revision}`);
   }
 

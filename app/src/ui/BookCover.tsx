@@ -8,7 +8,7 @@ function hashIndex(s: string, n: number): number {
 
 export interface BookCoverProps {
   title: string;
-  coverUrl?: string;
+  coverUrl?: string | null;
   /** Figma sizes: card 62×80, chat 40×54, detail 100×132 */
   size?: 'sm' | 'md' | 'lg';
 }

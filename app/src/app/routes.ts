@@ -7,7 +7,7 @@ export type RouteName =
   // 4
   | 'home' | 'search' | 'bookDetail' | 'conditionGuide' | 'browse' | 'browseCollection' | 'departments' | 'department' | 'preferences'
   // 5
-  | 'sell' | 'sellPreview' | 'sellSuccess' | 'profile' | 'inbox' | 'chat'
+  | 'sell' | 'sellEdit' | 'sellPreview' | 'sellSuccess' | 'profile' | 'inbox' | 'chat'
   // 6
   | 'verifyEmail' | 'verifyCode' | 'verifyResult' | 'sellerFees' | 'checkout' | 'paymentResult' | 'billing';
 
@@ -33,6 +33,8 @@ export const ROUTES: readonly RouteDef[] = [
   { name: 'department', pattern: '/departments/:departmentId', owner: 4, exportName: 'DepartmentPage' },
   { name: 'preferences', pattern: '/onboarding/preferences', owner: 4, exportName: 'PreferencesPage' },
   { name: 'sell', pattern: '/sell', owner: 5, exportName: 'ListingFormPage' },
+  // 5 號提議（contracts.ts paths.editDraft）：續編草稿
+  { name: 'sellEdit', pattern: '/sell/:draftId/edit', owner: 5, exportName: 'ListingFormPage' },
   { name: 'sellPreview', pattern: '/sell/:draftId/preview', owner: 5, exportName: 'ListingPreviewPage' },
   { name: 'sellSuccess', pattern: '/sell/:listingId/success', owner: 5, exportName: 'ListingSuccessPage' },
   { name: 'profile', pattern: '/profile', owner: 5, exportName: 'ProfilePage' },

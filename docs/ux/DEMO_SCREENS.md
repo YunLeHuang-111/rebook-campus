@@ -13,30 +13,31 @@
 | 資管系書架 | `/departments/mis` | [402](assets/402-dept-mis.png) |
 | 尚未建立必修清單的系（歷史） | `/departments/history` | [402](assets/402-dept-history.png) |
 | 學院／科系搜尋 | `/search?dept=mis` | [402](assets/402-search.png) |
-| 老師＋115 上學期精準搜尋 | `/search?teacher=林虛構&year=115&semester=first` | [402](assets/402-search.png)、[360](assets/360-search.png) |
-| 無結果（錯版次） | `/search?teacher=林虛構&edition=9th edition` | [402](assets/402-search-empty.png) |
-| 完整揭露：第3章劃記、第5章作答、第8章筆記 | `/books/stub-econ-8-doris` | [402](assets/402-detail-complete.png)、[360](assets/360-detail-complete.png) |
-| 部分揭露＋保留中 | `/books/stub-econ-8-alex` | [402](assets/402-detail-partial-reserved.png) |
-| 已售出 | `/books/stub-acc-4-doris` | [402](assets/402-detail-sold.png) |
-| 未揭露（拼湊陷阱商品） | `/books/stub-econ-8-trap` | [402](assets/402-detail-unknown.png) |
-| 舊示範資料：老師未提供 | `/books/stub-calculus-legacy` | [402](assets/402-detail-legacy.png) |
+| 老師＋115 上學期精準搜尋 | `/search?teacher=王示範&year=114&semester=first` | [402](assets/402-search.png)、[360](assets/360-search.png) |
+| 無結果（錯版次） | `/search?teacher=陳範例&edition=第13版` | [402](assets/402-search-empty.png) |
+| 完整揭露：第3章劃記、第5章作答、第8章筆記 | `/books/listing-demo-acc14-a` | [402](assets/402-detail-complete.png)、[360](assets/360-detail-complete.png) |
+| 部分揭露＋保留中 | `/books/listing-demo-acc14-b` | [402](assets/402-detail-partial-reserved.png) |
+| 已售出 | `/books/listing-demo-acc13-b` | [402](assets/402-detail-sold.png) |
+| 未揭露＋已售出 | `/books/listing-demo-acc13-b` | [402](assets/402-detail-unknown.png) |
 | 書況指南 | `/condition-guide` | [402](assets/402-guide.png) |
-| 驗證暫代頁（帶 returnTo） | `/verify?returnTo=/books/stub-econ-8-doris` | [402](assets/402-pending-verify.png) |
+| 驗證暫代頁（帶 returnTo） | `/verify?returnTo=/books/listing-demo-acc14-a` | [402](assets/402-pending-verify.png) |
 
 截圖為整頁截圖，固定的底部導覽與黏底按鈕會出現在圖中段，實際瀏覽時在畫面底部。
 
 ## 4 號設計原型（5 號正式頁合併前）
 
-切換成 Doris Huang（首頁最下方 Demo identity）再看：
+切換成「示範賣家 阿哲」（首頁最下方 Demo identity）再看：
+
+> 2026-12-02 起 catalog／chat 已改用 5 號正式服務與示範資料（`listing-demo-*`、`user-demo-*`）；本頁截圖為整合前所拍，畫面結構相同、資料不同。
 
 | 畫面 | 網址 | 截圖 |
 | --- | --- | --- |
 | 販售（Figma 07） | `/sell` | [402](assets/402-sell.png) |
 | 刊登預覽 | 販售頁填完按 Preview listing | [402](assets/402-preview.png) |
-| 自己的商品詳情 | `/books/stub-econ-8-doris` | [402](assets/402-detail-own.png) |
+| 自己的商品詳情 | `/books/listing-demo-acc14-a` | [402](assets/402-detail-own.png) |
 | 個人頁（Figma 08） | `/profile` | [402](assets/402-profile.png) |
 | 訊息列表（Figma 09） | `/messages` | [402](assets/402-inbox.png) |
-| 聊天室（Figma 06） | `/messages/stub-conv-doris-alex` | [402](assets/402-chat-viewport.png) |
+| 聊天室（Figma 06） | `/messages/conv-demo-buyer-acc14-b`（切換成示範買家 小安） | [402](assets/402-chat-viewport.png) |
 
 要從頭重來：首頁 Demo identity 的「Reset demo data」。
 

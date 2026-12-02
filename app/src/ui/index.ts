@@ -42,3 +42,4 @@ export {
   DISCLOSURE_META, HIGHLIGHTING_LABEL, EXERCISES_LABEL, NOTES_LABEL, LEVEL_SHORT, buildChapterRows, hasMarkings, conditionSummary,
 } from './listing/condition';
 export type { ChapterRow } from './listing/condition';
+export { displayNameOf, setDisplayNameResolver } from './people';

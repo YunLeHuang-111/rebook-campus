@@ -101,7 +101,7 @@ export function ProfilePrototype({ services, navigate }: PageDeps) {
                 footer={
                   <>
                     <span className="proto-hint">{l.publicationStatus === 'pendingPayment' ? 'Waiting for listing fee' : 'Draft · not public'}</span>
-                    <Button variant="secondary" onClick={() => navigate(`/sell?draftId=${encodeURIComponent(l.id)}`)}>Edit</Button>
+                    <Button variant="secondary" onClick={() => navigate(`/sell/${encodeURIComponent(l.id)}/edit`)}>Edit</Button>
                     <Button variant="secondary" onClick={() => navigate(`/sell/${encodeURIComponent(l.id)}/preview`)}>Preview</Button>
                   </>
                 }
