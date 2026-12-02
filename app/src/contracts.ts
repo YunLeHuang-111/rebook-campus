@@ -394,6 +394,10 @@ export interface BillingDeps {
 export interface ChatDeps {
   getCurrentUser: GetCurrentUser;
   getListing: CatalogService['getListing'];
+  /**
+   * 契約補充（選填）：查對方顯示名稱。auth 尚無此方法；未提供時 chat 以示範身分清單查名，查不到顯示「使用者」。
+   */
+  getUser?: (userId: Id) => Promise<Result<User | null>>;
 }
 
 // ───────────────────────── 頁面 props ─────────────────────────
