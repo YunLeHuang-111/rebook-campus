@@ -89,9 +89,13 @@ export interface CourseUse {
   id: Id;
   teacherName: string;
   courseName: string;
-  /** 民國學年度（例如 115）；不是印刷年，也不是購書年。115 上下學期都存 115 */
-  academicYear: number;
-  semester: Semester;
+  /**
+   * 民國學年度（例如 115）；不是印刷年，也不是購書年。115 上下學期都存 115。
+   * 契約補充：草稿未填時為 null；published 保證為整數。
+   */
+  academicYear: number | null;
+  /** 契約補充：草稿未選時為 null；published 保證有值 */
+  semester: Semester | null;
   /** 必須與所屬 Listing.edition 一致 */
   edition: string;
   sourceType: CourseUseSource;
@@ -322,7 +326,16 @@ export interface CatalogService {
   saveDraft(input: DraftInput, expectedRevision?: number): Promise<Result<Listing>>;
   getOwnListings(): Promise<Result<Listing[]>>;
   setTradeStatus(id: Id, status: TradeStatus): Promise<Result<Listing>>;
-  /** 冪等：已發布的同一 draft＋order 再呼叫回傳既有結果 */
+  /**
+   * 契約補充：預覽頁確認後呼叫，跑完整發布驗證並將草稿轉為 pendingPayment（不改 revision），
+   * 再導向 6 號的上架費頁。需本人且 demoVerified；expectedRevision 不符回 CONFLICT。
+   * 之後若再 saveDraft，會回到 draft 並 revision+1，舊訂單不能發布新版本。
+   */
+  submitForPayment(draftId: Id, expectedRevision: number): Promise<Result<Listing>>;
+  /**
+   * 需本人、demoVerified、狀態 pendingPayment、資料通過驗證，且 billing 確認 draftId＋orderId＋revision 已付款。
+   * 冪等：同一 draft＋order 已發布時再呼叫回傳既有結果；以其他 order 重複發布回 CONFLICT。
+   */
   publishPaidDraft(draftId: Id, orderId: Id): Promise<Result<Listing>>;
 }
 
@@ -381,6 +394,10 @@ export interface BillingDeps {
 export interface ChatDeps {
   getCurrentUser: GetCurrentUser;
   getListing: CatalogService['getListing'];
+  /**
+   * 契約補充（選填）：查對方顯示名稱。auth 尚無此方法；未提供時 chat 以示範身分清單查名，查不到顯示「使用者」。
+   */
+  getUser?: (userId: Id) => Promise<Result<User | null>>;
 }
 
 // ───────────────────────── 頁面 props ─────────────────────────
