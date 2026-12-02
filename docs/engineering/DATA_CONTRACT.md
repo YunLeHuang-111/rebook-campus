@@ -52,7 +52,7 @@ namespace 已登記：`catalog`、`chat`（5）、`auth`、`billing`（6）、`u
 
 ## 已做的檢查
 
-- `tsc --strict --noUnusedLocals --noUnusedParameters` 對 app/src 全部檔案通過（暫存環境，未加入 repo 設定，因 package／tsconfig 由 4 維護）。
+- `tsc --strict --noUnusedLocals --noUnusedParameters` 對 app/src 全部檔案通過。自檢腳本與指令見 [SETUP.md](SETUP.md)（使用 app/checks/ 自己的 tsconfig，不動 4 維護的設定）。
 - chat 自檢 37 項通過：建立對話守門（未登入／未驗證／自己的書／待付款／已售出）、保留中可新開、連點不重複、同書不同賣家不混線、送訊長度與空白、非參與者不能讀寫、售後訊息、重整後保留與排序、列表摘要（角色、對方、最後訊息）、交易狀態同步、重設。
 - catalog 自檢 54 項通過：搜尋陷阱與各篩選、草稿權限與重整後保留、revision 衝突、交易狀態轉換、待付款不進搜尋、未付款／舊訂單／他人訂單不能發布、冪等發布、付款確認期間被修改、重設與毀損資料。
 - 基礎自檢 47 項通過：ID 唯一、示範資料覆蓋需求、已發布／待付款資料通過發布驗證、草稿不通過、驗證規則個案、交易狀態轉換、storage 不覆寫／毀損回報／重設不影響其他 namespace。
