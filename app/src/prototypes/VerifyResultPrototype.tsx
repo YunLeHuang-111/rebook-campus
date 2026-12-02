@@ -24,7 +24,7 @@ export function VerifyResultPrototype({ services, navigate, returnTo, hasPrefere
       <PrototypeBanner owner={6} feature="features/auth · VerifyResultPage" />
       <span className="proto-success__icon"><Icon name={verified ? 'check' : 'alert'} size={36} color={verified ? undefined : 'var(--color-danger)'} /></span>
       <h1>{verified ? 'You’re verified!' : 'Not verified yet'}</h1>
-      {me && <Badge tone={verified ? 'success' : 'warning'} icon="shield">{me.displayName} · {VERIFICATION_LABEL[me.verificationStatus]}</Badge>}
+      {me && <Badge tone={verified ? 'success' : 'warning'} icon="shield">{me.displayName === 'New student' ? me.email : me.displayName} · {VERIFICATION_LABEL[me.verificationStatus]}</Badge>}
       <p className="proto-sub">{verified ? 'You can now chat with sellers and list books. This is a classroom demo verification, not an official NCCU check.' : 'Go back and enter the demo code.'}</p>
       {verified ? (
         hasPreferences ? (

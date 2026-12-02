@@ -361,6 +361,11 @@ export interface AuthService {
   beginVerification(email: string): Promise<Result<VerificationChallenge>>;
   verifyCode(challengeId: Id, code: string): Promise<Result<User>>;
   resendCode(challengeId: Id): Promise<Result<VerificationChallenge>>;
+  /**
+   * 契約補充（4 號提議，待 6 號確認）：選填。註冊後在個人化頁填寫顯示名稱，
+   * 避免以信箱帳號（學號）當名字。trim 後 1–40 字；需已登入。
+   */
+  updateDisplayName?(displayName: string): Promise<Result<User>>;
 }
 
 /** 6 號實作 */

@@ -50,3 +50,18 @@ describe('mock email verification (rules enforced in the service)', () => {
     expect((await s.auth.verifyCode(again.data.id, DEMO_CODE)).ok).toBe(true);
   });
 });
+
+describe('display name (no student ID as name)', () => {
+  it('new sign-up is not named after the email, and can set a real name', async () => {
+    const s = { auth: createStubAuthService() };
+    const c = await s.auth.beginVerification('111306001@nccu.edu.tw');
+    if (!c.ok) throw new Error();
+    const me = await s.auth.getCurrentUser();
+    expect(me.ok && me.data?.displayName).not.toMatch(/111306001/);
+    expect((await s.auth.updateDisplayName!('   ')).ok).toBe(false);
+    const r = await s.auth.updateDisplayName!('  黃允樂  ');
+    expect(r.ok && r.data.displayName).toBe('黃允樂');
+    const after = await s.auth.getCurrentUser();
+    expect(after.ok && after.data?.displayName).toBe('黃允樂');
+  });
+});

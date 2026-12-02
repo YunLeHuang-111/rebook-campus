@@ -33,6 +33,9 @@ export interface ChatOptions {
   storage?: ScopedStorage;
   now?: () => Date;
   newId?: (prefix: string) => string;
+  /** 4 號補充：首次寫入／重設時使用的示範對話與訊息；預設 fixtures（自檢沿用預設） */
+  seedConversations?: () => Conversation[];
+  seedMessages?: () => Message[];
 }
 
 /** 對話列表用的摘要 */
@@ -70,12 +73,12 @@ export function createChatService(deps: ChatDeps, options: ChatOptions = {}): Ch
   const fixtureNames = new Map(getDemoUsers().map((u) => [u.id, u.displayName] as const));
 
   function loadConversations(): Result<Conversation[]> {
-    const r = storage.seedIfMissing<Conversation[]>(KEY_CONVERSATIONS, getDemoConversations);
+    const r = storage.seedIfMissing<Conversation[]>(KEY_CONVERSATIONS, options.seedConversations ?? getDemoConversations);
     return r.ok ? ok(r.data.value) : r;
   }
 
   function loadMessages(): Result<Message[]> {
-    const r = storage.seedIfMissing<Message[]>(KEY_MESSAGES, getDemoMessages);
+    const r = storage.seedIfMissing<Message[]>(KEY_MESSAGES, options.seedMessages ?? getDemoMessages);
     return r.ok ? ok(r.data.value) : r;
   }
 

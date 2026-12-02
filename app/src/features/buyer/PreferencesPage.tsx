@@ -1,28 +1,55 @@
 import { useEffect, useState } from 'react';
 import type { PageDeps, User } from '../../contracts';
-import { Badge, Button, Chip, Icon, SelectField, VERIFICATION_LABEL } from '../../ui';
+import { Badge, Button, Chip, Icon, SelectField, TextField, VERIFICATION_LABEL } from '../../ui';
 import { COLLEGES, departmentsOf, getDepartment } from '../../reference/nccu';
 import { INTEREST_OPTIONS, loadPreferences, savePreferences } from './preferences';
 
 export interface PreferencesPageProps extends PageDeps { returnTo?: string }
 
-/** Figma 02 · Preferences「Make it your bookshelf」。科系改為政大全部科系（先選學院再選系）。 */
+/** 新帳號在填名字前的暫用名稱（與 auth 暫代服務一致）；不預填到名字欄 */
+const PLACEHOLDER_NAMES = new Set(['New student']);
+const NAME_MAX = 40;
+
+/**
+ * Figma 02 · Preferences「Make it your bookshelf」。科系改為政大全部科系（先選學院再選系）。
+ * 4 號補充：最上方填顯示名稱（auth.updateDisplayName，契約補充待 6 號確認），避免用信箱帳號（學號）當名字。
+ */
 export function PreferencesPage({ services, navigate, returnTo }: PreferencesPageProps) {
   const saved = loadPreferences();
   const [me, setMe] = useState<User | null>(null);
   const [college, setCollege] = useState(getDepartment(saved?.departmentId)?.collegeId ?? 'commerce');
   const [department, setDepartment] = useState(saved?.departmentId ?? '');
   const [interests, setInterests] = useState<string[]>(saved?.interests ?? []);
+  const [name, setName] = useState('');
+  const [nameError, setNameError] = useState<string>();
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
   const next = returnTo ?? '/';
+  const canRename = Boolean(me && services.auth.updateDisplayName);
 
   useEffect(() => {
     let alive = true;
-    services.auth.getCurrentUser().then((r) => { if (alive && r.ok) setMe(r.data); });
+    services.auth.getCurrentUser().then((r) => {
+      if (!alive || !r.ok) return;
+      setMe(r.data);
+      if (r.data && !PLACEHOLDER_NAMES.has(r.data.displayName)) setName(r.data.displayName);
+    });
     return () => { alive = false; };
   }, [services]);
 
-  function finish() {
+  async function finish() {
+    if (saving) return;
+    setError(undefined);
+    setNameError(undefined);
+    const trimmed = name.trim();
+    if (canRename && me && trimmed !== me.displayName) {
+      if (!trimmed) { setNameError('Enter your name so buyers and sellers know who they’re talking to.'); return; }
+      setSaving(true);
+      const r = await services.auth.updateDisplayName!(trimmed);
+      setSaving(false);
+      if (!r.ok) { setNameError(r.error.message); return; }
+      setMe(r.data);
+    }
     if (!savePreferences({ departmentId: department, interests })) { setError('Could not save preferences in this browser.'); return; }
     navigate(next);
   }
@@ -47,6 +74,17 @@ export function PreferencesPage({ services, navigate, returnTo }: PreferencesPag
         </Badge>
       )}
 
+      {canRename && (
+        <section className="onb-section" aria-labelledby="onb-name">
+          <div className="onb-section__heading"><h2 id="onb-name">Your name</h2><span>Shown to buyers &amp; sellers</span></div>
+          <TextField
+            label="Display name" hideLabel value={name} onChange={(v) => { setName(v); setNameError(undefined); }} maxLength={NAME_MAX}
+            placeholder="e.g. Doris Huang" autoComplete="name" error={nameError}
+            hint="Use your name, not your student ID."
+          />
+        </section>
+      )}
+
       <section className="onb-section" aria-labelledby="onb-dept">
         <div className="onb-section__heading"><h2 id="onb-dept">Your department</h2><span>Select one</span></div>
         <SelectField label="College 學院" value={college} onChange={(v) => { setCollege(v); setDepartment(''); }} options={COLLEGES.map((c) => ({ value: c.id, label: c.name }))} />
@@ -69,7 +107,7 @@ export function PreferencesPage({ services, navigate, returnTo }: PreferencesPag
         <p>Class essentials. New discoveries.<br />Change your preferences anytime.</p>
       </div>
       {error && <p className="rb-field__error" role="alert">{error}</p>}
-      <Button fullWidth onClick={finish}>Explore books</Button>
+      <Button fullWidth loading={saving} onClick={() => { void finish(); }}>Explore books</Button>
     </div>
   );
 }

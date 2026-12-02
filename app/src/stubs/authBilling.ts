@@ -12,9 +12,13 @@
 import type { AuthService, BillingService, Result, User, VerificationChallenge } from '../contracts';
 import { FIXTURE_IDS, getDemoUsers } from '../fixtures';
 
+export const DISPLAY_NAME_MAX = 40;
+/** 新帳號在填名字前的暫用名稱；不以信箱帳號（學號）當名字 */
+export const NEW_ACCOUNT_NAME = 'New student';
+
 const CURRENT_USER_KEY = 'rebook.stub4.currentUserId';
 const AUTH_KEY = 'rebook.stub4.auth';
-const AUTH_VERSION = 2;
+const AUTH_VERSION = 3;
 const LATENCY_MS = 120;
 /** 第一次開啟時的身分：未驗證訪客（可瀏覽，不能聯絡／發布） */
 const DEFAULT_USER_ID = FIXTURE_IDS.users.unverified;
@@ -33,6 +37,13 @@ const uid = (p: string) => `${p}-${Date.now().toString(36)}${Math.random().toStr
 
 interface AuthState { version: number; users: User[]; challenges: VerificationChallenge[] }
 
+/** 種子身分；App 以 configureStubAuth 換成 Figma 範例人物（同一組 5 號使用者 ID） */
+let seedUsers: () => User[] = getDemoUsers;
+
+export function configureStubAuth(options: { seedUsers?: () => User[] }): void {
+  if (options.seedUsers) seedUsers = options.seedUsers;
+}
+
 function loadAuth(): AuthState {
   try {
     const raw = localStorage.getItem(AUTH_KEY);
@@ -41,7 +52,7 @@ function loadAuth(): AuthState {
       if (a.version === AUTH_VERSION && Array.isArray(a.users) && Array.isArray(a.challenges)) return a;
     }
   } catch { /* reseed */ }
-  return { version: AUTH_VERSION, users: getDemoUsers(), challenges: [] };
+  return { version: AUTH_VERSION, users: seedUsers(), challenges: [] };
 }
 
 function saveAuth(a: AuthState): boolean {
@@ -110,8 +121,8 @@ export function createStubAuthService(): AuthService {
       const a = loadAuth();
       let user = a.users.find((u) => u.email.toLowerCase() === e);
       if (!user) {
-        const local = e.split('@')[0].replace(/[._-]+/g, ' ').trim() || 'New student';
-        user = { id: uid('user'), displayName: local.replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, 40), email: e, verificationStatus: 'unverified' };
+        // 不用信箱帳號（多半是學號）當名字；驗證後在個人化頁填名字
+        user = { id: uid('user'), displayName: NEW_ACCOUNT_NAME, email: e, verificationStatus: 'unverified' };
         a.users.push(user);
       }
       const ch = issueChallenge(a, user);
@@ -155,6 +166,20 @@ export function createStubAuthService(): AuthService {
       const next = issueChallenge(a, user);
       if (!saveAuth(a)) return fail('STORAGE_ERROR', 'Browser storage is unavailable.');
       return ok(clone(next));
+    },
+    async updateDisplayName(displayName) {
+      await delay();
+      const name = displayName.trim().replace(/\s+/g, ' ');
+      if (!name) return fail('VALIDATION_ERROR', 'Enter your name.');
+      if (Array.from(name).length > DISPLAY_NAME_MAX) return fail('VALIDATION_ERROR', `Name must be ${DISPLAY_NAME_MAX} characters or fewer.`);
+      const me = currentUser();
+      if (!me) return fail('UNVERIFIED', 'Sign in first.');
+      const a = loadAuth();
+      const user = a.users.find((u) => u.id === me.id);
+      if (!user) return fail('NOT_FOUND', 'Account not found.');
+      user.displayName = name;
+      if (!saveAuth(a)) return fail('STORAGE_ERROR', 'Browser storage is unavailable.');
+      return ok(clone(user));
     },
   };
 }
