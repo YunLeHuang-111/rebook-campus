@@ -40,46 +40,47 @@ function setup(opts?: { rejectSignup?: boolean }) {
 }
 
 describe('NCCU email verification (Supabase OTP)', () => {
-  it('accepts only @nccu.edu.tw and @g.nccu.edu.tw addresses', () => {
-    expect(isNccuEmail('111306001@nccu.edu.tw')).toBe(true);
-    expect(isNccuEmail(' 111306001@NCCU.EDU.TW ')).toBe(true);
-    expect(isNccuEmail('someone@gmail.com')).toBe(false);
-    expect(isNccuEmail('x@nccu.edu.tw.evil.com')).toBe(false);
+  it('accepts only @g.nccu.edu.tw (NCCU Google email)', () => {
     expect(isNccuEmail('111306001@g.nccu.edu.tw')).toBe(true);
+    expect(isNccuEmail(' 111306001@G.NCCU.EDU.TW ')).toBe(true);
+    expect(isNccuEmail('111306001@nccu.edu.tw')).toBe(false);
+    expect(isNccuEmail('someone@gmail.com')).toBe(false);
     expect(isNccuEmail('x@mail.nccu.edu.tw')).toBe(false);
     expect(isNccuEmail('x@g.nccu.edu.tw.evil.com')).toBe(false);
   });
 
-  it('rejects non-NCCU email without sending anything', async () => {
+  it('rejects non-NCCU email (and the old @nccu.edu.tw) without sending anything', async () => {
     const { svc, sent } = setup();
-    const r = await svc.beginVerification('someone@gmail.com');
-    expect(!r.ok && r.error.code).toBe('VALIDATION_ERROR');
+    for (const email of ['someone@gmail.com', '111306001@nccu.edu.tw']) {
+      const r = await svc.beginVerification(email);
+      expect(!r.ok && r.error.code).toBe('VALIDATION_ERROR');
+    }
     expect(sent).toEqual([]);
   });
 
   it('sends a real code; wrong code counts down; right code → nccuVerified', async () => {
     const { svc, sent } = setup();
-    const c = await svc.beginVerification('111306001@nccu.edu.tw');
+    const c = await svc.beginVerification('111306001@g.nccu.edu.tw');
     if (!c.ok) throw new Error(c.error.message);
-    expect(sent).toEqual(['111306001@nccu.edu.tw']);
+    expect(sent).toEqual(['111306001@g.nccu.edu.tw']);
     const bad = await svc.verifyCode(c.data.id, '000000');
     expect(!bad.ok && bad.error.message).toMatch(/4 tries left/);
     const good = await svc.verifyCode(c.data.id, '654321');
     expect(good.ok && good.data.verificationStatus).toBe('nccuVerified');
     const me = await svc.getCurrentUser();
-    expect(me.ok && me.data?.email).toBe('111306001@nccu.edu.tw');
+    expect(me.ok && me.data?.email).toBe('111306001@g.nccu.edu.tw');
     expect(me.ok && me.data?.displayName).not.toMatch(/111306001/);
   });
 
   it('server-side rejection (Supabase hook) is shown as NCCU-only', async () => {
     const { svc } = setup({ rejectSignup: true });
-    const r = await svc.beginVerification('111306001@nccu.edu.tw');
-    expect(!r.ok && r.error.message).toMatch(/Only NCCU email/);
+    const r = await svc.beginVerification('111306001@g.nccu.edu.tw');
+    expect(!r.ok && r.error.message).toMatch(/Only NCCU Google email/);
   });
 
   it('resend has a cooldown and invalidates the old challenge', async () => {
     const { svc, sent } = setup();
-    const c = await svc.beginVerification('111306001@nccu.edu.tw');
+    const c = await svc.beginVerification('111306001@g.nccu.edu.tw');
     if (!c.ok) throw new Error();
     expect((await svc.resendCode(c.data.id)).ok).toBe(false);
     const t0 = Date.now();
@@ -93,7 +94,7 @@ describe('NCCU email verification (Supabase OTP)', () => {
 
   it('display name is saved to the NCCU account; demo identities still switchable', async () => {
     const { svc } = setup();
-    const c = await svc.beginVerification('111306001@nccu.edu.tw');
+    const c = await svc.beginVerification('111306001@g.nccu.edu.tw');
     if (!c.ok) throw new Error();
     await svc.verifyCode(c.data.id, '654321');
     const named = await svc.updateDisplayName!('黃允樂');
@@ -113,7 +114,7 @@ describe('network failure', () => {
     const fake = fakeSupabase();
     (fake.auth as unknown as { signInWithOtp: () => Promise<unknown> }).signInWithOtp = async () => ({ data: {}, error: { name: 'AuthRetryableFetchError', status: 0, message: 'Failed to fetch' } });
     const svc = createNccuAuthService(fake.auth, createStubAuthService());
-    const r = await svc.beginVerification('111306001@nccu.edu.tw');
+    const r = await svc.beginVerification('111306001@g.nccu.edu.tw');
     expect(!r.ok && r.error.message).toMatch(/Could not reach the sign-in service/);
   });
 });

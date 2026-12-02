@@ -11,7 +11,7 @@
 import type { Services } from '../contracts';
 import { createCatalogService } from '../services/catalog';
 import { createChatService } from '../services/chat';
-import { configureStubAuth, createStubAuthService, createStubBillingService, findUser, resetStubAuth } from '../stubs/authBilling';
+import { configureStubAuth, createStubAuthService, createStubBillingService, findUser, resetStubAuth, signOutStub } from '../stubs/authBilling';
 import { ok } from '../contracts';
 import { getDemoPeople, getSeedConversations, getSeedListings, getSeedMessages } from './demoShelf';
 import { setDisplayNameResolver } from '../ui/people';
@@ -78,6 +78,12 @@ export function createServices(): Services {
     }
   } catch { /* storage unavailable: services fall back to memory */ }
   return { catalog, chat, auth, billing };
+}
+
+/** 登出：政大帳號（Supabase session）與示範身分都登出；不刪任何資料 */
+export async function signOutCurrentUser(): Promise<void> {
+  if (nccuAuth) await nccuAuth.signOutNccu();
+  signOutStub();
 }
 
 /** 全站「重設示範資料」：分別呼叫各服務的 resetDemoData（6 號合併後加入 auth／billing 的） */

@@ -7,7 +7,7 @@ import { AUTH_MODE, NCCU_EMAIL_DOMAINS, OTP_TTL_SECONDS, isNccuEmail } from '../
 /**
  * Figma 01 · Sign up & verification。正式 VerifyEmailPage／VerifyCodePage 由 6 號實作。
  * 兩種模式（app/authConfig.ts）：
- * - nccu：真的寄 6 位數驗證碼到 @nccu.edu.tw 信箱（Supabase）。
+ * - nccu：真的寄 6 位數驗證碼到 @g.nccu.edu.tw 信箱（Supabase）。
  * - mock：不寄真信、示範碼 123456。
  * 兩者都是 5 分鐘到期、60 秒重寄、5 次錯誤上限（規則在 auth 服務，不只在按鈕）。
  * challenge 存在 URL（?challenge=）＋ sessionStorage，重整仍可繼續。
@@ -55,7 +55,7 @@ export function VerifyPrototype({ services, navigate, returnTo, search = '' }: V
   async function send() {
     if (busy) return;
     setEmailError(undefined); setCodeError(undefined); setInfo(undefined);
-    if (REAL && !isNccuEmail(email)) { setEmailError(`Use your NCCU email (${DOMAINS_TEXT}).`); return; }
+    if (REAL && !isNccuEmail(email)) { setEmailError(`Use your NCCU Google email (${DOMAINS_TEXT}).`); return; }
     setBusy('send');
     const r = await services.auth.beginVerification(email);
     setBusy(null);
@@ -120,7 +120,7 @@ export function VerifyPrototype({ services, navigate, returnTo, search = '' }: V
 
       {REAL ? (
         <MockNotice title="NCCU email verification · 政大信箱驗證">
-          <p>We email a 6-digit code to your <strong>{DOMAINS_TEXT}</strong> address. Only NCCU email can sign up. Codes expire in {Math.round(OTP_TTL_SECONDS / 60)} minutes; resend after 60 s; 5 wrong tries max. Check spam if it doesn’t arrive.</p>
+          <p>We email a 6-digit code to your NCCU Google email (<strong>{DOMAINS_TEXT}</strong>). The older @nccu.edu.tw address can’t receive codes — use your student ID@{DOMAIN}. Codes expire in {Math.round(OTP_TTL_SECONDS / 60)} minutes; resend after 60 s; 5 wrong tries max. Check spam if it doesn’t arrive.</p>
         </MockNotice>
       ) : (
         <MockNotice title="Demo sign-in · 示範驗證">
@@ -130,7 +130,7 @@ export function VerifyPrototype({ services, navigate, returnTo, search = '' }: V
 
       <section className="onb-form" aria-label="Email verification">
         <TextField
-          label="NCCU student email" icon="mail" type="email" autoComplete="email" placeholder={REAL ? `student ID@${DOMAIN}` : 'Enter your student email'}
+          label={REAL ? 'NCCU Google email' : 'NCCU student email'} icon="mail" type="email" autoComplete="email" placeholder={REAL ? `student ID@${DOMAIN}` : 'Enter your student email'}
           value={email} onChange={setEmail} error={emailError} disabled={Boolean(challenge)} maxLength={254}
           onKeyDown={(e) => { if (e.key === 'Enter') void send(); }}
         />

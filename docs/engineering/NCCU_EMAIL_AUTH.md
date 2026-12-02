@@ -1,6 +1,8 @@
 # 政大信箱真實驗證（Supabase）設定
 
-更新：2026-12-02（4 號）。讓「驗證」真的寄 6 位數驗證碼到 `@nccu.edu.tw` 或 `@g.nccu.edu.tw` 信箱，收到並輸入正確才算通過，畫面顯示「NCCU email verified · 政大信箱驗證完成」。
+更新：2026-12-03（4 號）。讓「驗證」真的寄 6 位數驗證碼到政大 Google 信箱 `@g.nccu.edu.tw`，收到並輸入正確才算通過，畫面顯示「NCCU email verified · 政大信箱驗證完成」。
+
+2026-12-03 起**只收 `@g.nccu.edu.tw`**：實測舊的 `@nccu.edu.tw` 信箱收不到 Supabase 寄的驗證信，所以拿掉。
 
 沒有設定時，App 自動退回原本的課堂模擬（示範碼 123456），所以組員不設定也能照常開發。
 
@@ -51,7 +53,8 @@ Supabase 內建寄信只會寄給專案團隊成員，且每小時上限 2 封�
 ### 4. 只允許政大信箱（伺服器端）
 1. SQL Editor 貼上 `app/supabase/nccu_signup_hook.sql` 執行。
 2. Authentication → Hooks → Before User Created → 選 Postgres → 函式 `public.hook_restrict_signup_to_nccu` → 啟用。
-3. 測試：`@nccu.edu.tw`、`@g.nccu.edu.tw` 可以；gmail 等其他信箱應該被拒（就算繞過前端也一樣）。
+3. 測試：`@g.nccu.edu.tw` 可以；`@nccu.edu.tw`、gmail 等其他信箱應該被拒（就算繞過前端也一樣）。
+4. 改過 SQL 的 allowed 之後，要回 SQL Editor 重新執行一次整份 SQL 才會生效（`create or replace` 會覆蓋舊版）。
 
 ### 5. 前端設定
 ```sh
@@ -68,17 +71,19 @@ npm run dev
 
 | 項目 | 規則 | 在哪裡檢查 |
 | --- | --- | --- |
-| 信箱網域 | 只收 `@nccu.edu.tw` 與 `@g.nccu.edu.tw`（`VITE_NCCU_EMAIL_DOMAINS` 與 SQL 的 allowed 要一致） | 前端＋Supabase hook |
+| 信箱網域 | 只收 `@g.nccu.edu.tw`（`VITE_NCCU_EMAIL_DOMAINS` 與 SQL 的 allowed 要一致） | 前端＋Supabase hook |
 | 驗證碼 | 6 位數，5 分鐘到期 | Supabase |
 | 重寄 | 60 秒後才能重寄；重寄後舊的驗證碼失效 | 前端＋Supabase 寄信頻率限制 |
 | 錯誤次數 | 同一組驗證碼錯 5 次要重寄 | 前端（Supabase 另有自己的嘗試限制） |
+| 登出 | 個人頁最下方「Sign out」：登出政大帳號與示範身分，不刪商品與聊天 | 前端＋Supabase |
+| 編輯個人檔案 | 個人頁「Edit profile」：改名字、科系；信箱不能改 | 前端＋Supabase（名字）／本機（科系） |
 | 名字 | 驗證後在個人化頁填，存在 Supabase 帳號的 user_metadata.display_name；不用學號當名字 | Supabase |
 | 示範身分 | Wayne／Princess／Doris／Alex 仍可在首頁切換展示；選「(you)」切回自己的政大帳號，也可登出 | 前端 |
 
 ## 限制（請如實對外說明）
 
 - Supabase 確實證明「使用者能收到這個政大信箱的信」。但商品、聊天目前仍存在各自的瀏覽器（5 號的 storage），權限檢查在前端，不是完整的伺服器端安全系統；跨裝置看不到彼此的商品。
-- Supabase 會保存註冊者的政大信箱。學號屬個人資料：只用於驗證，不顯示在畫面（名字另外填），不寫進 repo、截圖或測試資料。
+- Supabase 會保存註冊者的政大 Google 信箱。學號屬個人資料：只用於驗證，不顯示在畫面（名字另外填），不寫進 repo、截圖或測試資料。
 - 學校信箱可能把驗證信放進垃圾郵件，驗證頁已提示檢查。
 - 付款仍是課堂模擬，不扣真款。
 

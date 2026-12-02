@@ -2,7 +2,7 @@
 
 更新：2026-12-01。本版取代舊版「驗證／支付列為後續」的安排。使用者已確認：紅黃綠燈代表交易狀態；驗證與上架費付款採課堂模擬，不寄真實驗證信、不真實扣款。
 
-更新：2026-12-02（專案負責人決定）。身分驗證改為**可真的寄驗證碼到政大信箱**（Supabase，只收 @nccu.edu.tw 與 @g.nccu.edu.tw），未設定 Supabase 時仍退回課堂模擬；設定與限制見 [engineering/NCCU_EMAIL_AUTH.md](engineering/NCCU_EMAIL_AUTH.md)。上架費付款仍為模擬、不真實扣款。
+更新：2026-12-02（專案負責人決定）。身分驗證改為**可真的寄驗證碼到政大信箱**（Supabase，只收 @g.nccu.edu.tw；2026-12-03 起拿掉收不到信的 @nccu.edu.tw），未設定 Supabase 時仍退回課堂模擬；設定與限制見 [engineering/NCCU_EMAIL_AUTH.md](engineering/NCCU_EMAIL_AUTH.md)。上架費付款仍為模擬、不真實扣款。
 
 ## 核心價值與問題
 
