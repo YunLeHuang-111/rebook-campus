@@ -24,7 +24,9 @@ function courseUse(
   semester: CourseUse['semester'],
   edition: string,
 ): CourseUse {
-  return { id, teacherName, courseName, academicYear, semester, edition, sourceType: 'demo', sourceNote: DEMO_NOTE };
+  // 4 號補充：依課名帶入科系代碼（選填欄位），供依科系陳列
+  const department = courseName.startsWith('會計學') ? 'acct' : courseName.startsWith('個體經濟學') ? 'econ' : undefined;
+  return { id, teacherName, courseName, academicYear, semester, edition, sourceType: 'demo', sourceNote: DEMO_NOTE, ...(department ? { department } : {}) };
 }
 
 function chapter(

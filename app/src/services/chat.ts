@@ -10,6 +10,7 @@
  */
 
 import {
+  isVerified,
   MESSAGE_MAX_LENGTH,
   err,
   ok,
@@ -33,6 +34,9 @@ export interface ChatOptions {
   storage?: ScopedStorage;
   now?: () => Date;
   newId?: (prefix: string) => string;
+  /** 4 號補充：首次寫入／重設時使用的示範對話與訊息；預設 fixtures（自檢沿用預設） */
+  seedConversations?: () => Conversation[];
+  seedMessages?: () => Message[];
 }
 
 /** 對話列表用的摘要 */
@@ -70,12 +74,12 @@ export function createChatService(deps: ChatDeps, options: ChatOptions = {}): Ch
   const fixtureNames = new Map(getDemoUsers().map((u) => [u.id, u.displayName] as const));
 
   function loadConversations(): Result<Conversation[]> {
-    const r = storage.seedIfMissing<Conversation[]>(KEY_CONVERSATIONS, getDemoConversations);
+    const r = storage.seedIfMissing<Conversation[]>(KEY_CONVERSATIONS, options.seedConversations ?? getDemoConversations);
     return r.ok ? ok(r.data.value) : r;
   }
 
   function loadMessages(): Result<Message[]> {
-    const r = storage.seedIfMissing<Message[]>(KEY_MESSAGES, getDemoMessages);
+    const r = storage.seedIfMissing<Message[]>(KEY_MESSAGES, options.seedMessages ?? getDemoMessages);
     return r.ok ? ok(r.data.value) : r;
   }
 
@@ -89,7 +93,7 @@ export function createChatService(deps: ChatDeps, options: ChatOptions = {}): Ch
   async function verifiedUser(): Promise<Result<User>> {
     const r = await currentUser();
     if (!r.ok) return r;
-    if (r.data.verificationStatus !== 'demoVerified') return err('UNVERIFIED', '請先完成示範身分驗證才能傳訊息');
+    if (!isVerified(r.data.verificationStatus)) return err('UNVERIFIED', '請先完成身分驗證才能傳訊息');
     return r;
   }
 
@@ -137,7 +141,7 @@ export function createChatService(deps: ChatDeps, options: ChatOptions = {}): Ch
       // 既有對話一律可回到（含已售出後的售後詢問）
       if (existing) return ok(existing);
 
-      if (user.data.verificationStatus !== 'demoVerified') return err('UNVERIFIED', '請先完成示範身分驗證才能聯絡賣家');
+      if (!isVerified(user.data.verificationStatus)) return err('UNVERIFIED', '請先完成身分驗證才能聯絡賣家');
       if (l.tradeStatus === 'sold') return err('CONFLICT', '這本書已售出，不能開新的對話');
 
       const conversation: Conversation = {

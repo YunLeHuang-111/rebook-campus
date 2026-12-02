@@ -12,5 +12,6 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["../src/**/*.ts", "./**/*.ts"]
+  "//include": "4 號調整：只含 5 號的純 TS 模組；src 其他 React 檔由 app 的 tsconfig.app.json 檢查",
+  "include": ["../src/contracts.ts", "../src/services/**/*.ts", "../src/fixtures/**/*.ts", "./**/*.ts"]
 }

@@ -1,0 +1,119 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { isNccuEmail } from './authConfig';
+import { createNccuAuthService, RESEND_SECONDS, type SupabaseAuthLike } from './nccuAuth';
+import { configureStubAuth, createStubAuthService } from '../stubs/authBilling';
+import { DEMO_PEOPLE, getDemoPeople } from './demoShelf';
+
+afterEach(() => { localStorage.clear(); vi.restoreAllMocks(); });
+
+/** 假的 Supabase auth：正確碼 654321；記錄寄出的信 */
+function fakeSupabase(opts: { rejectSignup?: boolean } = {}) {
+  const sent: string[] = [];
+  let session: { user: Record<string, unknown> } | null = null;
+  const user = (email: string, meta: Record<string, unknown> = {}) => ({ id: 'supa-user-1', email, email_confirmed_at: '2026-12-02T00:00:00Z', user_metadata: meta });
+  const auth = {
+    async signInWithOtp({ email }: { email: string }) {
+      if (opts.rejectSignup) return { data: {}, error: { code: 'hook_timeout_after_retry', status: 403, message: 'blocked by hook' } };
+      sent.push(email);
+      return { data: {}, error: null };
+    },
+    async verifyOtp({ email, token }: { email: string; token: string }) {
+      if (token !== '654321') return { data: { user: null, session: null }, error: { code: 'otp_expired', status: 403, message: 'Token has expired or is invalid' } };
+      session = { user: user(email) };
+      return { data: { user: session.user, session }, error: null };
+    },
+    async getSession() { return { data: { session }, error: null }; },
+    async updateUser({ data }: { data: Record<string, unknown> }) {
+      if (!session) return { data: { user: null }, error: { message: 'no session' } };
+      session = { user: { ...session.user, user_metadata: { ...(session.user.user_metadata as object), ...data } } };
+      return { data: { user: session.user }, error: null };
+    },
+    async signOut() { session = null; return { error: null }; },
+  };
+  return { auth: auth as unknown as SupabaseAuthLike, sent };
+}
+
+function setup(opts?: { rejectSignup?: boolean }) {
+  configureStubAuth({ seedUsers: getDemoPeople });
+  const fake = fakeSupabase(opts);
+  return { ...fake, svc: createNccuAuthService(fake.auth, createStubAuthService()) };
+}
+
+describe('NCCU email verification (Supabase OTP)', () => {
+  it('accepts only @nccu.edu.tw and @g.nccu.edu.tw addresses', () => {
+    expect(isNccuEmail('111306001@nccu.edu.tw')).toBe(true);
+    expect(isNccuEmail(' 111306001@NCCU.EDU.TW ')).toBe(true);
+    expect(isNccuEmail('someone@gmail.com')).toBe(false);
+    expect(isNccuEmail('x@nccu.edu.tw.evil.com')).toBe(false);
+    expect(isNccuEmail('111306001@g.nccu.edu.tw')).toBe(true);
+    expect(isNccuEmail('x@mail.nccu.edu.tw')).toBe(false);
+    expect(isNccuEmail('x@g.nccu.edu.tw.evil.com')).toBe(false);
+  });
+
+  it('rejects non-NCCU email without sending anything', async () => {
+    const { svc, sent } = setup();
+    const r = await svc.beginVerification('someone@gmail.com');
+    expect(!r.ok && r.error.code).toBe('VALIDATION_ERROR');
+    expect(sent).toEqual([]);
+  });
+
+  it('sends a real code; wrong code counts down; right code → nccuVerified', async () => {
+    const { svc, sent } = setup();
+    const c = await svc.beginVerification('111306001@nccu.edu.tw');
+    if (!c.ok) throw new Error(c.error.message);
+    expect(sent).toEqual(['111306001@nccu.edu.tw']);
+    const bad = await svc.verifyCode(c.data.id, '000000');
+    expect(!bad.ok && bad.error.message).toMatch(/4 tries left/);
+    const good = await svc.verifyCode(c.data.id, '654321');
+    expect(good.ok && good.data.verificationStatus).toBe('nccuVerified');
+    const me = await svc.getCurrentUser();
+    expect(me.ok && me.data?.email).toBe('111306001@nccu.edu.tw');
+    expect(me.ok && me.data?.displayName).not.toMatch(/111306001/);
+  });
+
+  it('server-side rejection (Supabase hook) is shown as NCCU-only', async () => {
+    const { svc } = setup({ rejectSignup: true });
+    const r = await svc.beginVerification('111306001@nccu.edu.tw');
+    expect(!r.ok && r.error.message).toMatch(/Only NCCU email/);
+  });
+
+  it('resend has a cooldown and invalidates the old challenge', async () => {
+    const { svc, sent } = setup();
+    const c = await svc.beginVerification('111306001@nccu.edu.tw');
+    if (!c.ok) throw new Error();
+    expect((await svc.resendCode(c.data.id)).ok).toBe(false);
+    const t0 = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(t0 + (RESEND_SECONDS + 1) * 1000);
+    const again = await svc.resendCode(c.data.id);
+    if (!again.ok) throw new Error(again.error.message);
+    expect(sent.length).toBe(2);
+    const old = await svc.verifyCode(c.data.id, '654321');
+    expect(!old.ok && old.error.code).toBe('CODE_EXPIRED');
+  });
+
+  it('display name is saved to the NCCU account; demo identities still switchable', async () => {
+    const { svc } = setup();
+    const c = await svc.beginVerification('111306001@nccu.edu.tw');
+    if (!c.ok) throw new Error();
+    await svc.verifyCode(c.data.id, '654321');
+    const named = await svc.updateDisplayName!('黃允樂');
+    expect(named.ok && named.data.displayName).toBe('黃允樂');
+    await svc.selectDemoUser(DEMO_PEOPLE.doris);
+    const asDoris = await svc.getCurrentUser();
+    expect(asDoris.ok && asDoris.data?.displayName).toBe('Doris Huang');
+    await svc.selectDemoUser('supa-user-1');
+    const back = await svc.getCurrentUser();
+    expect(back.ok && back.data?.displayName).toBe('黃允樂');
+  });
+});
+
+describe('network failure', () => {
+  it('shows a clear message when Supabase cannot be reached', async () => {
+    configureStubAuth({ seedUsers: getDemoPeople });
+    const fake = fakeSupabase();
+    (fake.auth as unknown as { signInWithOtp: () => Promise<unknown> }).signInWithOtp = async () => ({ data: {}, error: { name: 'AuthRetryableFetchError', status: 0, message: 'Failed to fetch' } });
+    const svc = createNccuAuthService(fake.auth, createStubAuthService());
+    const r = await svc.beginVerification('111306001@nccu.edu.tw');
+    expect(!r.ok && r.error.message).toMatch(/Could not reach the sign-in service/);
+  });
+});

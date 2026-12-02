@@ -21,9 +21,13 @@ cd rebook-campus
 
 ## 現況與啟動
 
-目前已有介面設計、HTML 互動預覽及 Figma 匯入外掛；尚未建置正式會員驗證、資料庫、訊息或交易服務。預覽中的學生驗證與聊天內容為展示資料。
+app/ 已有 React＋TypeScript＋Vite shell、共用元件與買家頁（4 號）；目前以 stub 虛構資料運作，5（目錄／刊登／聊天）與 6（驗證／付款）的服務與頁面合併前，對應路由顯示「待完成」。啟動方式見 [app/README.md](app/README.md)：
 
-在專案根目錄執行：
+```sh
+cd app && npm install && npm run dev
+```
+
+舊的設計預覽仍在 design/；在專案根目錄執行：
 
 ```sh
 python3 -m http.server 8000

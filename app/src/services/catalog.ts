@@ -10,6 +10,7 @@
  */
 
 import {
+  isVerified,
   LISTING_LIMITS as Lim,
   SEMESTERS,
   canTransitionTradeStatus,
@@ -46,6 +47,8 @@ export interface CatalogOptions {
   storage?: ScopedStorage;
   now?: () => Date;
   newId?: (prefix: string) => string;
+  /** 4 號補充：首次寫入／重設時使用的示範商品；預設 getDemoListings（自檢沿用預設） */
+  seedListings?: () => Listing[];
 }
 
 export interface CatalogServiceImpl extends CatalogService {
@@ -180,7 +183,7 @@ export function createCatalogService(deps: CatalogDeps, options: CatalogOptions 
   const newId = options.newId ?? defaultNewId;
 
   function loadListings(): Result<Listing[]> {
-    const r = storage.seedIfMissing<Listing[]>(KEY_LISTINGS, getDemoListings);
+    const r = storage.seedIfMissing<Listing[]>(KEY_LISTINGS, options.seedListings ?? getDemoListings);
     return r.ok ? ok(r.data.value) : r;
   }
 
@@ -218,7 +221,7 @@ export function createCatalogService(deps: CatalogDeps, options: CatalogOptions 
   async function verifiedUser(): Promise<Result<User>> {
     const r = await currentUser();
     if (!r.ok) return r;
-    if (r.data.verificationStatus !== 'demoVerified') return err('UNVERIFIED', '請先完成示範身分驗證');
+    if (!isVerified(r.data.verificationStatus)) return err('UNVERIFIED', '請先完成身分驗證');
     return r;
   }
 
@@ -282,6 +285,7 @@ export function createCatalogService(deps: CatalogDeps, options: CatalogOptions 
             edition,
             sourceType: 'sellerReported',
             sourceNote: cu.sourceNote.trim(),
+            ...(cu.department?.trim() ? { department: cu.department.trim().toLowerCase() } : {}),
           };
         });
         return {

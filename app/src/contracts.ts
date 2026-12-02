@@ -56,8 +56,17 @@ export function err<T = never>(code: AppError['code'], message: string, fields?:
 
 // ───────────────────────── 使用者 ─────────────────────────
 
-/** 沒有真實 verified；demoVerified 畫面文字為「示範驗證完成」 */
-export type VerificationStatus = 'unverified' | 'demoVerified';
+/**
+ * demoVerified：課堂模擬（示範碼），畫面文字為「示範驗證完成」。
+ * 契約補充（4 號提議，待 5、6 確認）：nccuVerified＝已收到寄到 @nccu.edu.tw 信箱的驗證碼並驗證成功（Supabase 寄信），
+ * 畫面文字「政大信箱驗證完成」。權限判斷一律用 isVerified()，不要寫死 'demoVerified'。
+ */
+export type VerificationStatus = 'unverified' | 'demoVerified' | 'nccuVerified';
+
+/** 可聊天、送付款、發布的身分（示範驗證或政大信箱驗證） */
+export function isVerified(status: VerificationStatus | null | undefined): boolean {
+  return status === 'demoVerified' || status === 'nccuVerified';
+}
 
 export interface User {
   id: Id;
@@ -100,6 +109,11 @@ export interface CourseUse {
   edition: string;
   sourceType: CourseUseSource;
   sourceNote: string;
+  /**
+   * 契約補充（4 號提議，待 5 號確認）：選填，開課科系代碼（見 reference/nccu.ts 的 DEPARTMENTS id，例如 econ、mis）。
+   * 用於依科系陳列與學院／科系篩選；未填代表科系未知，不影響精準搜尋規則。
+   */
+  department?: string;
 }
 
 // ───────────────────────── 書況 ─────────────────────────
@@ -290,6 +304,8 @@ export interface CourseUseInput {
   academicYear: number | null;
   semester: Semester | null;
   sourceNote: string;
+  /** 契約補充（4 號提議）：選填，同 CourseUse.department */
+  department?: string;
 }
 
 /**
@@ -354,6 +370,11 @@ export interface AuthService {
   beginVerification(email: string): Promise<Result<VerificationChallenge>>;
   verifyCode(challengeId: Id, code: string): Promise<Result<User>>;
   resendCode(challengeId: Id): Promise<Result<VerificationChallenge>>;
+  /**
+   * 契約補充（4 號提議，待 6 號確認）：選填。註冊後在個人化頁填寫顯示名稱，
+   * 避免以信箱帳號（學號）當名字。trim 後 1–40 字；需已登入。
+   */
+  updateDisplayName?(displayName: string): Promise<Result<User>>;
 }
 
 /** 6 號實作 */
