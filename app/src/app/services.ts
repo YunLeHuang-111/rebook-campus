@@ -2,7 +2,9 @@
  * Service composition — 4 號維護。依 docs/engineering/ARCHITECTURE.md「在 App 組合服務」。
  *
  * - catalog、chat：5 號正式服務（services/catalog.ts、chat.ts）。
- * - auth、billing：6 號尚未合併，暫用 4 號 stubs/authBilling.ts。
+ * - auth：有設定 Supabase（app/.env.local）→ 政大信箱真實驗證（app/nccuAuth.ts）；否則課堂模擬（stubs/authBilling.ts）。
+ *   示範身分兩種模式都可切換。
+ * - billing：6 號尚未合併，暫用 4 號 stubs/authBilling.ts。
  *   6 號合併後只改本檔：改 import createAuthService／createBillingService，並把 billing 的 getDraft／publishPaidDraft 接上。
  * catalog 與 billing 互相需要對方，用 late-binding 避免循環依賴。
  */
@@ -13,6 +15,15 @@ import { configureStubAuth, createStubAuthService, createStubBillingService, fin
 import { ok } from '../contracts';
 import { getDemoPeople, getSeedConversations, getSeedListings, getSeedMessages } from './demoShelf';
 import { setDisplayNameResolver } from '../ui/people';
+import { createClient } from '@supabase/supabase-js';
+import { AUTH_MODE, SUPABASE_ANON_KEY, SUPABASE_URL } from './authConfig';
+import { createNccuAuthService, nccuNameOf, type NccuAuthService } from './nccuAuth';
+
+/** 政大信箱真實驗證的服務（AUTH_MODE === 'nccu' 時才有） */
+let nccuAuth: NccuAuthService | null = null;
+export function getNccuAuth(): NccuAuthService | null {
+  return nccuAuth;
+}
 
 /** auth／billing 仍是 4 號暫代 */
 export const SERVICE_MODE: 'partial-stub' | 'live' = 'partial-stub';
@@ -27,7 +38,11 @@ let resetters: ResetFn[] = [];
 export function createServices(): Services {
   // 範例人物（Figma：Wayne／Princess／Doris／Alex），沿用 5 號使用者 ID
   configureStubAuth({ seedUsers: getDemoPeople });
-  const auth = createStubAuthService();
+  const demoAuth = createStubAuthService();
+  nccuAuth = AUTH_MODE === 'nccu'
+    ? createNccuAuthService(createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, storageKey: 'rebook.nccu.session' } }).auth, demoAuth)
+    : null;
+  const auth = nccuAuth ?? demoAuth;
   // eslint-disable-next-line prefer-const
   let billing: Services['billing'];
   const catalog = createCatalogService(
@@ -42,12 +57,17 @@ export function createServices(): Services {
     {
       getCurrentUser: auth.getCurrentUser,
       getListing: catalog.getListing,
-      getUser: async (userId) => ok(findUser(userId)),
+      getUser: async (userId) => {
+        const demo = findUser(userId);
+        if (demo) return ok(demo);
+        const me = nccuAuth ? await nccuAuth.getNccuUser() : null;
+        return ok(me && me.id === userId ? me : null);
+      },
     },
     { seedConversations: getSeedConversations, seedMessages: getSeedMessages },
   );
   // 契約沒有名稱欄位：書卡／詳情的賣家名稱改查 auth（6 號合併後改用其查詢）
-  setDisplayNameResolver((id) => findUser(id)?.displayName);
+  setDisplayNameResolver((id) => findUser(id)?.displayName ?? nccuNameOf(id));
   resetters = [catalog.resetDemoData, chat.resetDemoData, async () => resetStubAuth()];
   // 示範資料版本變了（例如換回 Figma 範例）→ 自動重設一次，避免瀏覽器裡殘留舊版資料
   try {

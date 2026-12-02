@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { PageDeps, User } from '../contracts';
+import { isVerified, type PageDeps, type User } from '../contracts';
 import { Badge, Button, Icon, LoadingState, VERIFICATION_LABEL } from '../ui';
 import { PrototypeBanner } from './common';
 
@@ -15,7 +15,7 @@ export function VerifyResultPrototype({ services, navigate, returnTo, hasPrefere
   }, [services]);
 
   if (me === undefined) return <div className="proto-page"><LoadingState /></div>;
-  const verified = me?.verificationStatus === 'demoVerified';
+  const verified = isVerified(me?.verificationStatus);
   const next = returnTo ?? '/';
   const prefsPath = `/onboarding/preferences${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`;
 
@@ -25,7 +25,7 @@ export function VerifyResultPrototype({ services, navigate, returnTo, hasPrefere
       <span className="proto-success__icon"><Icon name={verified ? 'check' : 'alert'} size={36} color={verified ? undefined : 'var(--color-danger)'} /></span>
       <h1>{verified ? 'You’re verified!' : 'Not verified yet'}</h1>
       {me && <Badge tone={verified ? 'success' : 'warning'} icon="shield">{me.displayName === 'New student' ? me.email : me.displayName} · {VERIFICATION_LABEL[me.verificationStatus]}</Badge>}
-      <p className="proto-sub">{verified ? 'You can now chat with sellers and list books. This is a classroom demo verification, not an official NCCU check.' : 'Go back and enter the demo code.'}</p>
+      <p className="proto-sub">{verified ? (me?.verificationStatus === 'nccuVerified' ? 'Your NCCU email is verified. You can now chat with sellers and list books.' : 'You can now chat with sellers and list books. This is a classroom demo verification, not an official NCCU check.') : 'Go back and enter the demo code.'}</p>
       {verified ? (
         hasPreferences ? (
           <Button fullWidth onClick={() => navigate(next)}>Continue</Button>

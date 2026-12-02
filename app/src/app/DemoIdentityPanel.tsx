@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { AuthService, User } from '../contracts';
+import { isVerified, type AuthService, type User } from '../contracts';
 import { Badge, Button, Card, SelectField, VERIFICATION_LABEL } from '../ui';
-import { resetAllDemoData } from './services';
+import { getNccuAuth, resetAllDemoData } from './services';
 
 interface Props {
   auth: AuthService;
@@ -11,19 +11,28 @@ interface Props {
 }
 
 /**
- * 示範身分切換（stub 模式專用）。契約有 auth.selectDemoUser；使用者清單暫取 stub fixtures。
+ * 示範身分切換。契約有 auth.selectDemoUser；清單為 Figma 範例人物，真實驗證模式下另列「本人」政大帳號，可切回或登出。
  * 6 號的 auth 合併後，此面板改由 6 號頁面提供或改用 6 號匯出的示範身分清單。
  */
 export function DemoIdentityPanel({ auth, users, onChanged, navigate }: Props) {
   const [current, setCurrent] = useState<User | null>(null);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  /** 已用政大信箱登入的本人帳號（真實驗證模式才有） */
+  const [nccuUser, setNccuUser] = useState<User | null>(null);
+  const nccu = getNccuAuth();
 
   useEffect(() => {
     let alive = true;
     auth.getCurrentUser().then((r) => { if (alive && r.ok) setCurrent(r.data); });
+    nccu?.getNccuUser().then((u) => { if (alive) setNccuUser(u); });
     return () => { alive = false; };
-  }, [auth]);
+  }, [auth, nccu]);
+
+  const options = [
+    ...(nccuUser ? [{ value: nccuUser.id, label: `${nccuUser.displayName} (you) — ${VERIFICATION_LABEL[nccuUser.verificationStatus]}` }] : []),
+    ...users.filter((u) => u.id !== nccuUser?.id).map((u) => ({ value: u.id, label: `${u.displayName} — ${VERIFICATION_LABEL[u.verificationStatus]}` })),
+  ];
 
   async function choose(id: string) {
     setBusy(true);
@@ -45,14 +54,19 @@ export function DemoIdentityPanel({ auth, users, onChanged, navigate }: Props) {
           onChange={choose}
           disabled={busy}
           error={error}
-          options={users.map((u) => ({ value: u.id, label: `${u.displayName} — ${VERIFICATION_LABEL[u.verificationStatus]}` }))}
+          options={options}
         />
-        <Button variant="secondary" icon="mail" onClick={() => navigate('/verify')}>Try sign-up flow (Figma 01 → 02)</Button>
+        <Button variant="secondary" icon="mail" onClick={() => navigate('/verify')}>
+          {nccu ? 'Sign in with NCCU email (Figma 01 → 02)' : 'Try sign-up flow (Figma 01 → 02)'}
+        </Button>
+        {nccuUser && (
+          <Button variant="text" onClick={() => { void nccu?.signOutNccu().then(() => window.location.assign('/')); }}>Sign out {nccuUser.email}</Button>
+        )}
         <Button variant="text" onClick={() => {
           if (window.confirm('Reset all demo drafts, chats and identity in this browser?')) { void resetAllDemoData().then(() => window.location.assign('/')); }
         }}>Reset demo data</Button>
         {current && (
-          <Badge tone={current.verificationStatus === 'demoVerified' ? 'success' : 'warning'} icon="shield">
+          <Badge tone={isVerified(current.verificationStatus) ? 'success' : 'warning'} icon="shield">
             {current.displayName}: {VERIFICATION_LABEL[current.verificationStatus]}
           </Badge>
         )}

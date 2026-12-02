@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { PageDeps, User } from '../../contracts';
+import { isVerified, type PageDeps, type User } from '../../contracts';
 import { Badge, Button, Chip, Icon, SelectField, TextField, VERIFICATION_LABEL } from '../../ui';
 import { COLLEGES, departmentsOf, getDepartment } from '../../reference/nccu';
 import { INTEREST_OPTIONS, loadPreferences, savePreferences } from './preferences';
@@ -69,7 +69,7 @@ export function PreferencesPage({ services, navigate, returnTo }: PreferencesPag
         <p>Choose your department and interests. We’ll help you find books for your next class.</p>
       </header>
       {me && (
-        <Badge tone={me.verificationStatus === 'demoVerified' ? 'neutral' : 'warning'} icon="shield">
+        <Badge tone={isVerified(me.verificationStatus) ? 'neutral' : 'warning'} icon="shield">
           {VERIFICATION_LABEL[me.verificationStatus]}
         </Badge>
       )}

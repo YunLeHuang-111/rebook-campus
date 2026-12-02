@@ -10,6 +10,7 @@
  */
 
 import {
+  isVerified,
   LISTING_LIMITS as Lim,
   SEMESTERS,
   canTransitionTradeStatus,
@@ -220,7 +221,7 @@ export function createCatalogService(deps: CatalogDeps, options: CatalogOptions 
   async function verifiedUser(): Promise<Result<User>> {
     const r = await currentUser();
     if (!r.ok) return r;
-    if (r.data.verificationStatus !== 'demoVerified') return err('UNVERIFIED', '請先完成示範身分驗證');
+    if (!isVerified(r.data.verificationStatus)) return err('UNVERIFIED', '請先完成身分驗證');
     return r;
   }
 

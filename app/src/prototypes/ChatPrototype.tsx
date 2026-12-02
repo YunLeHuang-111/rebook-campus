@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import type { ChatPageProps, Conversation, Listing, Message, User } from '../contracts';
+import { isVerified, type ChatPageProps, type Conversation, type Listing, type Message, type User } from '../contracts';
 import { BookCover, Button, Chip, ErrorState, Icon, LoadingState, TradeStatusIndicator, VERIFICATION_LABEL, displayNameOf, formatTwd } from '../ui';
 import { PrototypeBanner, formatStamp } from './common';
 
@@ -51,7 +51,7 @@ export function ChatPrototype({ services, navigate, conversationId }: ChatPagePr
   const { me, convo, listing, messages } = load;
   const iAmBuyer = convo.buyerId === me?.id;
   const otherName = iAmBuyer ? displayNameOf(convo.sellerId) : displayNameOf(convo.buyerId);
-  const verified = me?.verificationStatus === 'demoVerified';
+  const verified = isVerified(me?.verificationStatus);
   const trimmed = text.trim();
   const over = trimmed.length > MAX;
 

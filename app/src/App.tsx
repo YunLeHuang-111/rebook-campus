@@ -21,6 +21,7 @@ import { PendingRoutePage } from './app/PendingRoutePage';
 import { matchRoute, safeReturnTo, type MatchedRoute, type RouteName } from './app/routes';
 import { useLocationPath } from './app/useLocation';
 import { SERVICE_MODE } from './app/services';
+import { AUTH_MODE } from './app/authConfig';
 import { listDemoUsers } from './stubs/authBilling';
 
 interface RenderArgs {
@@ -108,7 +109,7 @@ export function App({ services }: { services: Services }) {
   return (
     <div className="app-frame">
       {SERVICE_MODE !== 'live' && (
-        <p className="app-stub-banner" role="note">Demo data · role 6 sign-in &amp; payment still stubbed · 示範資料</p>
+        <p className="app-stub-banner" role="note">{AUTH_MODE === 'nccu' ? 'NCCU email sign-in · demo listings & mock payment · 示範資料' : 'Demo data · role 6 sign-in & payment still stubbed · 示範資料'}</p>
       )}
       <main className="app-main" key={`${path}#${sessionKey}`}>
         {content}

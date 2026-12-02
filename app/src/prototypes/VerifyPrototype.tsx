@@ -2,16 +2,22 @@ import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type Keyboar
 import type { PageDeps, VerificationChallenge } from '../contracts';
 import { Button, Icon, MockNotice, TextField } from '../ui';
 import { PrototypeBanner } from './common';
+import { AUTH_MODE, NCCU_EMAIL_DOMAINS, OTP_TTL_SECONDS, isNccuEmail } from '../app/authConfig';
 
 /**
  * Figma 01 · Sign up & verification。正式 VerifyEmailPage／VerifyCodePage 由 6 號實作。
- * 模擬：不寄真信、示範碼 123456、5 分鐘到期、60 秒重寄、5 次錯誤上限（規則在 auth 服務，不只在按鈕）。
+ * 兩種模式（app/authConfig.ts）：
+ * - nccu：真的寄 6 位數驗證碼到 @nccu.edu.tw 信箱（Supabase）。
+ * - mock：不寄真信、示範碼 123456。
+ * 兩者都是 5 分鐘到期、60 秒重寄、5 次錯誤上限（規則在 auth 服務，不只在按鈕）。
  * challenge 存在 URL（?challenge=）＋ sessionStorage，重整仍可繼續。
  */
 export interface VerifyPrototypeProps extends PageDeps { returnTo?: string; search?: string }
 
 const SS_KEY = 'rebook.proto.challenge';
 const DEMO_CODE_HINT = '123456';
+const REAL = AUTH_MODE === 'nccu';
+const DOMAIN = NCCU_EMAIL_DOMAINS[0];
 
 function readSaved(id: string | null): VerificationChallenge | null {
   if (!id) return null;
@@ -48,6 +54,7 @@ export function VerifyPrototype({ services, navigate, returnTo, search = '' }: V
   async function send() {
     if (busy) return;
     setEmailError(undefined); setCodeError(undefined); setInfo(undefined);
+    if (REAL && !isNccuEmail(email)) { setEmailError(`Use your NCCU student email (…@${DOMAIN}).`); return; }
     setBusy('send');
     const r = await services.auth.beginVerification(email);
     setBusy(null);
@@ -64,7 +71,7 @@ export function VerifyPrototype({ services, navigate, returnTo, search = '' }: V
     if (!r.ok) { setCodeError(r.error.message); return; }
     remember(r.data);
     setDigits(Array(6).fill(''));
-    setInfo('A new demo code was issued. The old one no longer works.');
+    setInfo(REAL ? `A new code was sent to ${r.data.email}. The old one no longer works.` : 'A new demo code was issued. The old one no longer works.');
     navigate(`/verify/code?challenge=${encodeURIComponent(r.data.id)}${rt}`);
   }
 
@@ -110,18 +117,24 @@ export function VerifyPrototype({ services, navigate, returnTo, search = '' }: V
         <p>Your campus. Your next chapter.</p>
       </header>
 
-      <MockNotice title="Demo sign-in · 示範驗證">
-        <p>No email is sent. Use code <strong>{DEMO_CODE_HINT}</strong>. Codes expire in 5 minutes; resend after 60 s; 5 wrong tries max. This is not an official NCCU verification.</p>
-      </MockNotice>
+      {REAL ? (
+        <MockNotice title="NCCU email verification · 政大信箱驗證">
+          <p>We email a 6-digit code to your <strong>@{DOMAIN}</strong> address. Only NCCU email can sign up. Codes expire in {Math.round(OTP_TTL_SECONDS / 60)} minutes; resend after 60 s; 5 wrong tries max. Check spam if it doesn’t arrive.</p>
+        </MockNotice>
+      ) : (
+        <MockNotice title="Demo sign-in · 示範驗證">
+          <p>No email is sent. Use code <strong>{DEMO_CODE_HINT}</strong>. Codes expire in 5 minutes; resend after 60 s; 5 wrong tries max. This is not an official NCCU verification.</p>
+        </MockNotice>
+      )}
 
       <section className="onb-form" aria-label="Email verification">
         <TextField
-          label="Student email" icon="mail" type="email" autoComplete="email" placeholder="Enter your student email"
+          label="NCCU student email" icon="mail" type="email" autoComplete="email" placeholder={REAL ? `student ID@${DOMAIN}` : 'Enter your student email'}
           value={email} onChange={setEmail} error={emailError} disabled={Boolean(challenge)} maxLength={254}
           onKeyDown={(e) => { if (e.key === 'Enter') void send(); }}
         />
         <div className="onb-row">
-          <span className="proto-hint">{challenge ? `Code sent to ${challenge.email} (demo)` : 'We’ll send a 6-digit code.'}</span>
+          <span className="proto-hint">{challenge ? `Code sent to ${challenge.email}${REAL ? '' : ' (demo)'}` : 'We’ll send a 6-digit code.'}</span>
           {challenge
             ? <Button variant="text" onClick={() => { try { sessionStorage.removeItem(SS_KEY); } catch { /* */ } navigate(`/verify${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`); }}>Change email</Button>
             : <Button variant="text" loading={busy === 'send'} onClick={send}>Send code</Button>}
@@ -151,8 +164,8 @@ export function VerifyPrototype({ services, navigate, returnTo, search = '' }: V
       </section>
 
       <Button fullWidth loading={busy === 'verify'} disabled={!challenge} onClick={verify}>Verify &amp; continue</Button>
-      <p className="proto-meta-row"><Icon name="shield" size={20} /> Student-only trading. Your email stays in this browser.</p>
-      <p className="proto-hint">By continuing, you agree to our Terms &amp; Privacy Policy (demo).</p>
+      <p className="proto-meta-row"><Icon name="shield" size={20} /> {REAL ? 'Student-only trading. Your email is used only to verify you are an NCCU student.' : 'Student-only trading. Your email stays in this browser.'}</p>
+      <p className="proto-hint">By continuing, you agree to our Terms &amp; Privacy Policy{REAL ? '' : ' (demo)'}.</p>
     </div>
   );
 }

@@ -24,6 +24,7 @@ export function formatAcademicTerm(academicYear: number | null, semester: Semest
 export const VERIFICATION_LABEL: Record<VerificationStatus, string> = {
   unverified: 'Not verified',
   demoVerified: 'Demo verified · 示範驗證完成',
+  nccuVerified: 'NCCU email verified · 政大信箱驗證完成',
 };
 
 /** 科系選項：政大全部學士班單位（reference/nccu.ts）。value＝department id。 */

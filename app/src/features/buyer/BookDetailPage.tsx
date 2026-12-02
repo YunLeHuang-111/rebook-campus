@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { BookDetailPageProps, Conversation, Listing, User } from '../../contracts';
+import { isVerified, type BookDetailPageProps, type Conversation, type Listing, type User } from '../../contracts';
 import {
   Badge, BookCover, Button, Card, ChapterConditionList, CourseUseLine, DISCLOSURE_META, EmptyState, conditionSummary, courseText,
   departmentLabel, formatAcademicTerm, teacherText, ErrorState, Icon, LoadingState, PageHeader, TRADE_STATUS_META,
@@ -86,7 +86,7 @@ export function BookDetailPage({ services, navigate, listingId }: BookDetailPage
 
   const { listing, me, existing } = load;
   const isOwn = me?.id === listing.sellerId;
-  const verified = me?.verificationStatus === 'demoVerified';
+  const verified = isVerified(me?.verificationStatus);
   const seller = displayNameOf(listing.sellerId);
   const status = TRADE_STATUS_META[listing.tradeStatus];
   const queryHasCourse = hasCourseConditions(lastQuery);

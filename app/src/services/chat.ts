@@ -10,6 +10,7 @@
  */
 
 import {
+  isVerified,
   MESSAGE_MAX_LENGTH,
   err,
   ok,
@@ -92,7 +93,7 @@ export function createChatService(deps: ChatDeps, options: ChatOptions = {}): Ch
   async function verifiedUser(): Promise<Result<User>> {
     const r = await currentUser();
     if (!r.ok) return r;
-    if (r.data.verificationStatus !== 'demoVerified') return err('UNVERIFIED', '請先完成示範身分驗證才能傳訊息');
+    if (!isVerified(r.data.verificationStatus)) return err('UNVERIFIED', '請先完成身分驗證才能傳訊息');
     return r;
   }
 
@@ -140,7 +141,7 @@ export function createChatService(deps: ChatDeps, options: ChatOptions = {}): Ch
       // 既有對話一律可回到（含已售出後的售後詢問）
       if (existing) return ok(existing);
 
-      if (user.data.verificationStatus !== 'demoVerified') return err('UNVERIFIED', '請先完成示範身分驗證才能聯絡賣家');
+      if (!isVerified(user.data.verificationStatus)) return err('UNVERIFIED', '請先完成身分驗證才能聯絡賣家');
       if (l.tradeStatus === 'sold') return err('CONFLICT', '這本書已售出，不能開新的對話');
 
       const conversation: Conversation = {

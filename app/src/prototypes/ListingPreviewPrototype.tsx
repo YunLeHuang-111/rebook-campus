@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { paths, type Listing, type ListingPreviewPageProps, type User } from '../contracts';
+import { isVerified, paths, type Listing, type ListingPreviewPageProps, type User } from '../contracts';
 import {
   Button, Card, ChapterConditionList, CourseUseLine, EmptyState, ErrorState, ListingCard, LoadingState, MockNotice, PageHeader, VERIFICATION_LABEL,
 } from '../ui';
@@ -62,7 +62,7 @@ export function ListingPreviewPrototype({ services, navigate, draftId }: Listing
     setSubmitError(`${r.error.message} (${r.error.code})`);
   }
   const problems = [...new Set(Object.values(errors))];
-  const verified = me?.verificationStatus === 'demoVerified';
+  const verified = isVerified(me?.verificationStatus);
   const published = listing.publicationStatus === 'published';
 
   return (

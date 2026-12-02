@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Listing, PageDeps, TradeStatus, User } from '../contracts';
+import { isVerified, type Listing, type PageDeps, type TradeStatus, type User } from '../contracts';
 import {
   Button, Chip, EmptyState, ErrorState, Icon, ListingCard, LoadingState, PageHeader, TRADE_STATUS_META, VERIFICATION_LABEL,
 } from '../ui';
@@ -64,7 +64,7 @@ export function ProfilePrototype({ services, navigate }: PageDeps) {
           <p className="proto-hint">{me.email} · NCCU campus</p>
         </div>
       </section>
-      {me.verificationStatus !== 'demoVerified' && (
+      {!isVerified(me.verificationStatus) && (
         <Button icon="shield" fullWidth onClick={() => navigate('/verify?returnTo=%2Fprofile')}>Verify to sell and chat</Button>
       )}
 

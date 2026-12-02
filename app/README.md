@@ -10,6 +10,7 @@ npm test           # vitest
 npm run build      # typecheck + production build
 npm run check:services  # 5 號服務自檢（138 項）
 npm run verify     # typecheck + vitest + 5 號自檢
+# 政大信箱真實驗證：cp .env.example .env.local 後填 Supabase（見 docs/engineering/NCCU_EMAIL_AUTH.md）；不填＝示範碼 123456
 ```
 
 需要 Node 20 以上。
