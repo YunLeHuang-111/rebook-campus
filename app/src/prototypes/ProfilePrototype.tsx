@@ -1,9 +1,16 @@
 import { useEffect, useState } from 'react';
 import { isVerified, type Listing, type PageDeps, type TradeStatus, type User } from '../contracts';
 import {
-  Button, Chip, EmptyState, ErrorState, Icon, ListingCard, LoadingState, PageHeader, TRADE_STATUS_META, VERIFICATION_LABEL,
+  Button, Chip, EmptyState, ErrorState, Icon, ListingCard, LoadingState, PageHeader, SelectField, TextField, TRADE_STATUS_META, VERIFICATION_LABEL,
 } from '../ui';
 import { Avatar, PrototypeBanner } from './common';
+import { COLLEGES, departmentsOf, getDepartment } from '../reference/nccu';
+import { loadPreferences, savePreferences } from '../features/buyer/preferences';
+import { signOutCurrentUser } from '../app/services';
+
+const NAME_MAX = 40;
+/** 新帳號在填名字前的暫用名稱；不預填到名字欄 */
+const PLACEHOLDER_NAMES = new Set(['New student']);
 
 type Load = { state: 'loading' } | { state: 'error'; message: string; code: string } | { state: 'done'; me: User | null; listings: Listing[] };
 
@@ -16,17 +23,31 @@ export function ProfilePrototype({ services, navigate }: PageDeps) {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
   const [tab, setTab] = useState<'published' | 'drafts'>('published');
+  const [editing, setEditing] = useState(false);
+  const [savedNote, setSavedNote] = useState(false);
+  const [departmentId, setDepartmentId] = useState(loadPreferences()?.departmentId ?? '');
+  const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     let alive = true;
     setLoad({ state: 'loading' });
     Promise.all([services.auth.getCurrentUser(), services.catalog.getOwnListings()]).then(([ur, lr]) => {
       if (!alive) return;
+      // 已登出（沒有目前身分）→ 顯示登入提示，不把「讀不到我的商品」當成錯誤
+      if (ur.ok && !ur.data) { setLoad({ state: 'done', me: null, listings: [] }); return; }
       if (!lr.ok) { setLoad({ state: 'error', message: lr.error.message, code: lr.error.code }); return; }
       setLoad({ state: 'done', me: ur.ok ? ur.data : null, listings: lr.data });
     });
     return () => { alive = false; };
   }, [services, reloadKey]);
+
+  async function signOut() {
+    if (signingOut) return;
+    setSigningOut(true);
+    await signOutCurrentUser();
+    // 整頁重新載入，讓頂端與各頁都換成「未登入」
+    window.location.assign('/');
+  }
 
   function replace(updated: Listing) {
     setLoad((l) => (l.state === 'done' ? { ...l, listings: l.listings.map((x) => (x.id === updated.id ? updated : x)) } : l));
@@ -40,7 +61,7 @@ export function ProfilePrototype({ services, navigate }: PageDeps) {
     return (
       <div className="proto-page">
         <PageHeader title="My profile" variant="large" />
-        <EmptyState title="No identity selected" description="Choose a demo identity or verify your email." actionLabel="Verify" onAction={() => navigate('/verify?returnTo=%2Fprofile')} />
+        <EmptyState title="You’re signed out" description="Sign in with your NCCU email, or pick a demo identity on the home page." actionLabel="Sign in" onAction={() => navigate('/verify?returnTo=%2Fprofile')} />
       </div>
     );
   }
@@ -58,12 +79,30 @@ export function ProfilePrototype({ services, navigate }: PageDeps) {
 
       <section className="proto-identity" aria-label="Identity">
         <Avatar name={me.displayName} size={70} />
-        <div>
+        <div className="proto-identity__text">
           <p className="proto-identity__name">{me.displayName}</p>
           <p className="proto-identity__badge">{VERIFICATION_LABEL[me.verificationStatus]}</p>
-          <p className="proto-hint">{me.email} · NCCU campus</p>
+          <p className="proto-hint">{getDepartment(departmentId)?.name ?? 'Department not set'} · NCCU</p>
+          <p className="proto-hint">{me.email}</p>
         </div>
       </section>
+      {editing ? (
+        <ProfileEditor
+          me={me} departmentId={departmentId} services={services}
+          onCancel={() => setEditing(false)}
+          onSaved={(user, dept) => {
+            setLoad((l) => (l.state === 'done' ? { ...l, me: user } : l));
+            setDepartmentId(dept);
+            setEditing(false);
+            setSavedNote(true);
+          }}
+        />
+      ) : (
+        <div className="proto-profile-actions">
+          <Button variant="secondary" icon="pencil" className="proto-edit-btn" onClick={() => { setSavedNote(false); setEditing(true); }}>Edit profile</Button>
+          {savedNote && <p className="proto-hint" role="status"><Icon name="check" size={16} /> Profile saved.</p>}
+        </div>
+      )}
       {!isVerified(me.verificationStatus) && (
         <Button icon="shield" fullWidth onClick={() => navigate('/verify?returnTo=%2Fprofile')}>Verify to sell and chat</Button>
       )}
@@ -125,8 +164,73 @@ export function ProfilePrototype({ services, navigate }: PageDeps) {
           </li>
         ))}
       </ul>
-      <p className="proto-hint">Demo verification only — not an official NCCU check.</p>
+      <Button variant="secondary" fullWidth loading={signingOut} onClick={() => { void signOut(); }}>Sign out</Button>
+      <p className="proto-hint">
+        {me.verificationStatus === 'nccuVerified'
+          ? 'Verified with a code sent to your NCCU Google email. Signing out keeps your books and chats on this device.'
+          : 'Demo verification only — not an official NCCU check.'}
+      </p>
     </div>
+  );
+}
+
+/** 編輯個人檔案：名字（auth.updateDisplayName）＋科系（4 號本機偏好，與 Preferences 頁共用） */
+function ProfileEditor({ me, departmentId, services, onCancel, onSaved }: {
+  me: User; departmentId: string; services: PageDeps['services'];
+  onCancel: () => void; onSaved: (user: User, departmentId: string) => void;
+}) {
+  const canRename = Boolean(services.auth.updateDisplayName);
+  const [name, setName] = useState(PLACEHOLDER_NAMES.has(me.displayName) ? '' : me.displayName);
+  const [nameError, setNameError] = useState<string>();
+  const [college, setCollege] = useState(getDepartment(departmentId)?.collegeId ?? 'commerce');
+  const [dept, setDept] = useState(departmentId);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string>();
+
+  async function save() {
+    if (saving) return;
+    setError(undefined);
+    setNameError(undefined);
+    let user = me;
+    const trimmed = name.trim().replace(/\s+/g, ' ');
+    if (canRename && trimmed !== me.displayName) {
+      if (!trimmed) { setNameError('Enter your name so buyers and sellers know who they’re talking to.'); return; }
+      if (Array.from(trimmed).length > NAME_MAX) { setNameError(`Name must be ${NAME_MAX} characters or fewer.`); return; }
+      if (/^\d{6,}$/.test(trimmed)) { setNameError('Use your name, not your student ID.'); return; }
+      setSaving(true);
+      const r = await services.auth.updateDisplayName!(trimmed);
+      setSaving(false);
+      if (!r.ok) { setNameError(r.error.message); return; }
+      user = r.data;
+    }
+    const prefs = loadPreferences();
+    if (!savePreferences({ departmentId: dept, interests: prefs?.interests ?? [] })) { setError('Could not save your department in this browser.'); return; }
+    onSaved(user, dept);
+  }
+
+  return (
+    <form className="proto-profile-edit" aria-labelledby="pf-edit" onSubmit={(e) => { e.preventDefault(); void save(); }}>
+      <h2 id="pf-edit">Edit profile</h2>
+      {canRename ? (
+        <TextField
+          label="Your name" value={name} onChange={(v) => { setName(v); setNameError(undefined); }} maxLength={NAME_MAX}
+          placeholder="e.g. Doris Huang" autoComplete="name" error={nameError} hint="Shown to buyers & sellers. Use your name, not your student ID."
+        />
+      ) : (
+        <p className="proto-hint">Name changes aren’t available yet.</p>
+      )}
+      <SelectField label="College 學院" value={college} onChange={(v) => { setCollege(v); setDept(''); }} options={COLLEGES.map((c) => ({ value: c.id, label: c.name }))} />
+      <SelectField
+        label="Department 科系" value={dept} onChange={setDept} placeholder="Not set"
+        options={departmentsOf(college).map((d) => ({ value: d.id, label: d.name }))}
+      />
+      <p className="proto-hint">Email: {me.email} (can’t be changed)</p>
+      {error && <p className="proto-error" role="alert">{error}</p>}
+      <div className="proto-profile-actions">
+        <Button type="submit" loading={saving}>Save</Button>
+        <Button variant="text" disabled={saving} onClick={onCancel}>Cancel</Button>
+      </div>
+    </form>
   );
 }
 

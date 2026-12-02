@@ -58,7 +58,7 @@ export function err<T = never>(code: AppError['code'], message: string, fields?:
 
 /**
  * demoVerified：課堂模擬（示範碼），畫面文字為「示範驗證完成」。
- * 契約補充（4 號提議，待 5、6 確認）：nccuVerified＝已收到寄到 @nccu.edu.tw 信箱的驗證碼並驗證成功（Supabase 寄信），
+ * 契約補充（4 號提議，待 5、6 確認）：nccuVerified＝已收到寄到政大 @g.nccu.edu.tw 信箱的驗證碼並驗證成功（Supabase 寄信），
  * 畫面文字「政大信箱驗證完成」。權限判斷一律用 isVerified()，不要寫死 'demoVerified'。
  */
 export type VerificationStatus = 'unverified' | 'demoVerified' | 'nccuVerified';

@@ -60,7 +60,7 @@ function sendError<T>(e: { code?: string; message: string; status?: number }): R
   if (code === 'email_address_not_authorized') return fail('STORAGE_ERROR', 'Email sending is not set up yet (Supabase custom SMTP needed). Ask the project owner.');
   if (code.includes('rate_limit') || e.status === 429) return fail('RESEND_TOO_SOON', 'Too many emails sent. Please wait a minute and try again.');
   if (code === 'email_address_invalid' || code === 'validation_failed') return fail('VALIDATION_ERROR', 'Enter a valid NCCU email address.');
-  if (code.startsWith('hook') || e.status === 403) return fail('VALIDATION_ERROR', `Only NCCU email (${NCCU_EMAIL_DOMAINS.map((d) => '@' + d).join(' or ')}) can sign up.`);
+  if (code.startsWith('hook') || e.status === 403) return fail('VALIDATION_ERROR', `Only NCCU Google email (${NCCU_EMAIL_DOMAINS.map((d) => '@' + d).join(' or ')}) can sign up.`);
   if (!e.status || /fetch|network/i.test(e.message)) return fail('STORAGE_ERROR', 'Could not reach the sign-in service. Check your internet connection, or the Supabase settings in .env.local.');
   return fail('STORAGE_ERROR', `Could not send the code: ${e.message}`);
 }
@@ -111,7 +111,7 @@ export function createNccuAuthService(auth: SupabaseAuthLike, demo: DemoAuth): N
 
     async beginVerification(email) {
       const e = email.trim().toLowerCase();
-      if (!isNccuEmail(e) || e.length > 254) return fail('VALIDATION_ERROR', `Use your NCCU email (${NCCU_EMAIL_DOMAINS.map((d) => '…@' + d).join(' or ')}).`);
+      if (!isNccuEmail(e) || e.length > 254) return fail('VALIDATION_ERROR', `Use your NCCU Google email (${NCCU_EMAIL_DOMAINS.map((d) => '…@' + d).join(' or ')}).`);
       return send(e);
     },
 

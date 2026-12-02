@@ -79,6 +79,11 @@ export function findUser(userId: string): User | null {
   return loadAuth().users.find((u) => u.id === userId) ?? null;
 }
 
+/** 登出：不選任何示範身分（存空字串，避免退回預設身分）；再選身分或驗證即可登入 */
+export function signOutStub(): void {
+  setCurrent('');
+}
+
 /** 清除 4 號暫代的身分資料與偏好（catalog／chat 由各自服務的 resetDemoData 處理） */
 export function resetStubAuth(): void {
   try {

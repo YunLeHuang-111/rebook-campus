@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CODE_TTL_MS, DEMO_CODE, RESEND_COOLDOWN_MS, createStubAuthService } from './authBilling';
+import { CODE_TTL_MS, DEMO_CODE, RESEND_COOLDOWN_MS, createStubAuthService, signOutStub } from './authBilling';
 
 afterEach(() => { localStorage.clear(); vi.restoreAllMocks(); });
 
@@ -63,5 +63,18 @@ describe('display name (no student ID as name)', () => {
     expect(r.ok && r.data.displayName).toBe('黃允樂');
     const after = await s.auth.getCurrentUser();
     expect(after.ok && after.data?.displayName).toBe('黃允樂');
+  });
+});
+
+describe('sign out', () => {
+  it('leaves no current user until an identity is chosen again', async () => {
+    const auth = createStubAuthService();
+    const before = await auth.getCurrentUser();
+    if (!before.ok || !before.data) throw new Error('expected a default demo user');
+    signOutStub();
+    const out = await auth.getCurrentUser();
+    expect(out.ok && out.data).toBeNull();
+    const back = await auth.selectDemoUser(before.data.id);
+    expect(back.ok && back.data.id).toBe(before.data.id);
   });
 });
