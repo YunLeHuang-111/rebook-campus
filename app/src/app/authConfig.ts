@@ -7,7 +7,8 @@
  */
 const env = import.meta.env as Record<string, string | undefined>;
 
-export const SUPABASE_URL = env.VITE_SUPABASE_URL?.trim() || '';
+/** 只取專案網址（容許貼成 …supabase.co/rest/v1/ 之類的完整 API 路徑） */
+export const SUPABASE_URL = (env.VITE_SUPABASE_URL?.trim() || '').replace(/\/(rest|auth)\/v1\/?.*$/, '').replace(/\/+$/, '');
 export const SUPABASE_ANON_KEY = env.VITE_SUPABASE_ANON_KEY?.trim() || '';
 
 /** 'nccu'：真的寄信；'mock'：課堂模擬 */
