@@ -21,6 +21,18 @@ describe('i18n', () => {
     expect([...missing]).toEqual([]);
   });
 
+  it('translates static labels passed directly to shared UI components', () => {
+    const missing = new Set<string>();
+    for (const [file, src] of Object.entries(SOURCES)) {
+      for (const tag of src.matchAll(/<(?:Button|TextField|SelectField|PageHeader|MockNotice|EmptyState|ErrorState)\b[^>]*>/g)) {
+        for (const [, key] of tag[0].matchAll(/\b(?:label|title|backLabel|actionLabel|description)="([^"]+)"/g)) {
+          if (!(key in ZH)) missing.add(`${key}  (${file})`);
+        }
+      }
+    }
+    expect([...missing]).toEqual([]);
+  });
+
   it('keeps the app name untranslated', () => {
     expect(Object.values(ZH).some((v) => v.includes('ReBook NCCU') || /瑞|睿書/.test(v))).toBe(false);
     setLang('zh-Hant');
