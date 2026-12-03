@@ -16,6 +16,7 @@ import { VerifyEmailPage, VerifyCodePage, VerifyResultPage } from './features/au
 import { BottomNav, type NavTab } from './ui';
 import { DemoIdentityPanel } from './app/DemoIdentityPanel';
 import { PendingRoutePage } from './app/PendingRoutePage';
+import { RequireSignIn } from './app/RequireSignIn';
 import { matchRoute, safeReturnTo, type MatchedRoute, type RouteName } from './app/routes';
 import { useLocationPath } from './app/useLocation';
 import { SERVICE_MODE } from './app/services';
@@ -29,6 +30,12 @@ interface RenderArgs {
   returnTo?: string;
 }
 
+/** 真實驗證模式：刊登前要先登入政大帳號（QA-003）；課堂模擬模式直接顯示 */
+function sellGate(a: RenderArgs, returnTo: string, title: string, page: ReactNode): ReactNode {
+  if (AUTH_MODE !== 'nccu') return page;
+  return <RequireSignIn auth={a.deps.services.auth} navigate={a.deps.navigate} returnTo={returnTo} title={title}>{page}</RequireSignIn>;
+}
+
 /** null = route not implemented yet → PendingRoutePage. */
 const PAGES: Record<RouteName, ((a: RenderArgs) => ReactNode) | null> = {
   home: (a) => <HomePage {...a.deps} />,
@@ -40,8 +47,8 @@ const PAGES: Record<RouteName, ((a: RenderArgs) => ReactNode) | null> = {
   departments: (a) => <DepartmentsPage {...a.deps} />,
   department: (a) => <DepartmentPage {...a.deps} departmentId={a.params.departmentId} />,
   preferences: (a) => <PreferencesPage {...a.deps} returnTo={a.returnTo} />,
-  sell: (a) => <ListingFormPage {...a.deps} search={a.search} />,
-  sellEdit: (a) => <ListingFormPage {...a.deps} search={a.search} draftId={a.params.draftId} />,
+  sell: (a) => sellGate(a, '/sell', 'Sell a book', <ListingFormPage {...a.deps} search={a.search} />),
+  sellEdit: (a) => sellGate(a, `/sell/${encodeURIComponent(a.params.draftId)}/edit`, 'Edit draft', <ListingFormPage {...a.deps} search={a.search} draftId={a.params.draftId} />),
   sellPreview: (a) => <ListingPreviewPage {...a.deps} draftId={a.params.draftId} />,
   sellSuccess: (a) => <ListingSuccessPage {...a.deps} listingId={a.params.listingId} />,
   profile: (a) => <ProfilePage {...a.deps} />,

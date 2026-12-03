@@ -35,3 +35,9 @@ export function departmentLabel(code: string | undefined): string {
   const d = getDepartment(code);
   return d ? d.name : code.trim();
 }
+
+/** 訂單／草稿等長 ID 的短顯示（手機上不換行）：order-920e94a5-… → #920E94A5；完整 ID 放 title 給需要時查 */
+export function formatShortId(id: string): string {
+  const core = id.replace(/^[a-z]+-/i, '').replace(/-/g, '');
+  return `#${core.slice(0, 8).toUpperCase()}`;
+}

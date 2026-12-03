@@ -27,19 +27,19 @@
 
 ## 3. 賣家：刊登 → 收費 → 付款 → 發布 → 聊天（5／6）
 
-`/sell`（5）→ 存草稿 → `/sell/:draftId/preview`（5）→ 未驗證則 `/verify?returnTo=/sell/:draftId/preview` → `/seller/fees?draftId=…`（6；App 目前不另傳 props，6 自行從 auth/billing 或我們約定加 prop，**待 6 確認**）→ `/checkout/:orderId`（6）→ `/payment/:orderId/result`（6，成功後呼叫 5 的 `publishPaidDraft`）→ `/sell/:listingId/success`（5）→ `/profile`（5，保留／售出）→ 燈號同步回搜尋與詳情（4 只讀 `listing.tradeStatus`，不另存）。
+`/sell`（5；**真實驗證模式下未驗證先顯示「Sign in to sell」→ `/verify?returnTo=/sell`**，見 QA-003）→ 存草稿 → `/sell/:draftId/preview`（5）→ 未驗證則 `/verify?returnTo=/sell/:draftId/preview`（課堂模擬模式）→ `/seller/fees?draftId=…`（6，頁面自己從 search 讀 draftId）→ `/checkout/:orderId`（6）→ `/payment/:orderId/result`（6，成功後呼叫 5 的 `publishPaidDraft`）→ `/sell/:listingId/success`（5）→ `/profile`（5，保留／售出）→ 燈號同步回搜尋與詳情（4 只讀 `listing.tradeStatus`，不另存）。
 
 ## 底部導覽
 
 Home／Search／Sell／Chat／Profile 由 App 渲染。隱藏：`/messages/:id`、`/verify*`、`/checkout/:id`。其餘頁的作用中分頁見 App.tsx `NAV_TAB`。
 
-## 4 號設計原型的暫時路由
+## 個人頁：編輯與登出
 
-/sell、/sell/:draftId/preview、/sell/:listingId/success、/profile、/messages、/messages/:id 目前接到 app/src/prototypes/（使用者決定只當設計原型）。販售流程停在 6 號的 `/seller/fees?draftId=…&revision=…`，未付款不發布。
+`/profile` →「Edit profile」（筆圖示）改名字、科系（信箱不能改）→ Save →「Profile saved.」。最下方「Sign out」登出政大帳號與示範身分（不刪商品與聊天）→ 回首頁；再進 `/profile` 顯示「You’re signed out」與登入按鈕。
 
-## 5／6 合併頁面的方式
+## 頁面接線（2026-12-03）
 
-在 app/src/App.tsx 的 `PAGES` 把對應 `null` 換成自己 `features/*/index.ts` 的 export（建議由 4 合併，或在自己的 PR 只改這一行並請 4 審）。服務在 app/src/app/services.ts 替換 stub。
+所有契約路由都已接到 5、6 號的正式頁（features/seller、chat、auth、billing）；4 號設計原型已刪除。新增或替換頁面時，在 app/src/App.tsx 的 `PAGES` 改對應項目並請 4 號審。
 
 ## 新增的 4 號路由（契約外，需同步 PARALLEL_CONTRACT）
 

@@ -21,12 +21,11 @@ npm run verify     # typecheck + vitest + 5 號自檢
 
 | 路徑 | 主責 |
 | --- | --- |
-| src/App.tsx、src/main.tsx、src/app/ | 4：路由、服務組合（catalog／chat 用 5 號服務；billing 用本機 mock；auth 依環境設定切換）；`app/demoShelf.ts` 依科系示範書 |
-| src/ui/、src/styles/ | 4：共用元件、tokens（docs/ux/COMPONENT_API.md） |
+| src/App.tsx、src/main.tsx、src/app/ | 4：路由、服務組合（catalog／chat 用 5 號服務；billing 用本機 mock；auth 依環境設定切換）；`app/demoShelf.ts` 依科系示範書；`app/RequireSignIn.tsx` 真實模式刊登前要登入 |
+| src/ui/、src/styles/ | 4：共用元件、tokens（docs/ux/COMPONENT_API.md）；`styles/pages.css` 為 5、6 號頁面共用版面 |
 | src/features/buyer/ | 4：Home／Search／BookDetail／ConditionGuide |
 | src/contracts.ts | **5**（已確認選填 `CourseUse.department`，支援科系陳列與篩選；不影響精準搜尋條件） |
-| src/stubs/ | 4：示範 auth；`authBilling.ts` 裡舊 billing stub 尚保留但 App 不再使用 |
-| src/prototypes/ | 4：驗證流程等設計原型；刊登／個人／聊天正式頁已由 features 路由 |
+| src/features/auth、src/services/auth、nccuAuth、mockAuth、authRules | 6：政大信箱驗證（真實／課堂模擬兩種模式） |
 | src/features/seller、chat，src/services/catalog、chat、storage，src/fixtures | 5：刊登、個人刊登管理、聊天室 |
 | src/features/billing、src/services/billing、src/config/fees.ts | 6：本機模擬上架費流程，金額 NT$10 為待確認示範值；無真實收款 |
 

@@ -46,7 +46,7 @@
   min-height: 46px; padding: 0 var(--space-4);
   background: var(--color-field); border: 1px solid transparent; border-radius: var(--radius-button);
 }
-.rb-field__control:focus-within { border-color: var(--color-brand); }
+.rb-field__control:focus-within { border-color: var(--color-brand); box-shadow: 0 0 0 1px var(--color-brand); }
 .rb-field__control--pill { min-height: var(--touch-target); border-radius: var(--radius-pill); padding: 0 var(--space-3); }
 .rb-field__control--error { border-color: var(--color-danger); background: var(--color-danger-soft); }
 .rb-field__control input, .rb-field__control select {
@@ -193,6 +193,6 @@
 
 /* Fields placed on a field-toned panel need contrast with the panel (Figma search filter panel). */
 .rb-card--field .rb-field__control { background: var(--color-white); border-color: var(--color-line); }
-.rb-card--field .rb-field__control:focus-within { border-color: var(--color-brand); }
+.rb-card--field .rb-field__control:focus-within { border-color: var(--color-brand); box-shadow: 0 0 0 1px var(--color-brand); }
 .rb-card--field .rb-field__control--error { background: var(--color-danger-soft); border-color: var(--color-danger); }
 .rb-badge { align-self: flex-start; }

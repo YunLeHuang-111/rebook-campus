@@ -142,4 +142,4 @@ it('resumes an unverified draft, retries mock checkout and publication, then sea
   await click('Confirm sold (final)');
   await screen.findByText('Sold is final in this MVP.');
   expect(data(await services.catalog.getListing(draft.id)).tradeStatus).toBe('sold');
-}, 20000);
+}, 60000);

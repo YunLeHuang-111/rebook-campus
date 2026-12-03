@@ -48,7 +48,7 @@
   padding: var(--space-4); background: var(--color-field); border-radius: var(--radius-field);
 }
 .buyer-filters .rb-field__control { background: var(--color-white); border-color: var(--color-line); }
-.buyer-filters .rb-field__control:focus-within { border-color: var(--color-brand); }
+.buyer-filters .rb-field__control:focus-within { border-color: var(--color-brand); box-shadow: 0 0 0 1px var(--color-brand); }
 .buyer-filters__heading { display: flex; justify-content: space-between; align-items: center; }
 .buyer-filters__heading h2 { font-size: 17px; font-weight: var(--fw-semibold); }
 .buyer-chips { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }

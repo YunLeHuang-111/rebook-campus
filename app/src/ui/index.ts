@@ -31,7 +31,7 @@ export { MockNotice } from './MockNotice';
 export type { MockNoticeProps } from './MockNotice';
 export { TradeStatusIndicator, TRADE_STATUS_META } from './TradeStatusIndicator';
 export type { TradeStatusIndicatorProps } from './TradeStatusIndicator';
-export { formatTwd, formatAcademicTerm, SEMESTER_LABEL, VERIFICATION_LABEL, DEPARTMENT_OPTIONS, departmentLabel } from './format';
+export { formatTwd, formatShortId, formatAcademicTerm, SEMESTER_LABEL, VERIFICATION_LABEL, DEPARTMENT_OPTIONS, departmentLabel } from './format';
 export { ListingCard } from './listing/ListingCard';
 export { BookTile } from './listing/BookTile';
 export type { BookTileProps } from './listing/BookTile';

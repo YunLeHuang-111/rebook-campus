@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { paths, type FeeOrder, type Listing, type PaymentOutcome, type CheckoutPageProps } from '../../contracts';
-import { Button, Card, ErrorState, LoadingState, MockNotice, PageHeader, formatTwd } from '../../ui';
+import { Button, Card, ErrorState, LoadingState, MockNotice, PageHeader, formatShortId, formatTwd } from '../../ui';
 
 type Load = { state: 'loading' } | { state: 'error'; message: string; code: string } | { state: 'done'; order: FeeOrder; listing: Listing };
 const OUTCOMES: { outcome: PaymentOutcome; label: string; variant: 'primary' | 'secondary' }[] = [
@@ -53,7 +53,7 @@ export function CheckoutPage({ services, navigate, orderId }: CheckoutPageProps)
       <h1 className="bill-title">Review your order</h1>
       <Card tone="field">
         <p className="bill-label">Book listing</p><h2 className="bill-book">{listing.title}</h2>
-        <p className="bill-muted">Order {order.id}</p>
+        <p className="bill-muted">Order <span title={order.id}>{formatShortId(order.id)}</span></p>
         <div className="bill-total"><span>Listing fee · TWD</span><strong>{formatTwd(order.amountTwd)}</strong></div>
       </Card>
       <MockNotice title="Classroom payment simulation"><p>Choose a test result below. This does not collect payment details or charge money.</p></MockNotice>

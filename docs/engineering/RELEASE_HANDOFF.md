@@ -30,7 +30,7 @@ npm run dev
 | `npm.cmd run build` | 通過 | TypeScript build 與 Vite production build 成功 |
 | Vitest／service checks | 未執行 | 本次沒有執行自動測試 |
 | 付款成功／失敗／取消操作 | 未執行 | 需由 6 號交叉操作驗收 |
-| 360–402 px 與桌面視覺檢查 | 未執行 | 待 4 號審查 |
+| 360–402 px 與桌面視覺檢查 | 通過（4 號，2026-12-03） | 見 docs/ux/UI_REVIEW.md；Figma 檔比對待做 |
 
 建置有 Vite 提醒：主 JavaScript chunk 約 628 kB，超過 500 kB 建議值；不影響本次建置成功。
 
