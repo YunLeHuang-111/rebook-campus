@@ -29,3 +29,5 @@
 | 「用政大信箱登入時，信箱與顯示名稱由登入服務（Supabase）保存。」 | 保留並補充「瀏覽器也會保存登入工作階段和近期驗證紀錄。示範登入的帳號資訊與驗證紀錄只存在本機。」 / “The browser also keeps the sign-in session and recent verification records. Demo account and verification records stay in this browser.” |
 | 付款段落只列卡號、安全碼與帳單地址。 | 補列持卡人及到期日，並說明「只有模擬訂單與結果會保存在瀏覽器。」 / “The form fields, including cardholder name and expiry date, stay on the page. Only the simulated order and its outcome are stored in the browser.” |
 | 「首頁的『重設示範資料』可以清除這個瀏覽器裡的示範資料。」 | 「『重設示範資料』會重設書籍、對話與示範身分資料。若要移除收藏、通知、已讀紀錄及模擬訂單，請清除這個網站的瀏覽器資料。」 / “Reset demo data resets books, chats and demo identities. Clear this site’s browser data to remove favorites, notifications, read status and mock orders.” |
+
+> 2026-12-03 4 號已依上表更新 `/privacy` 中英文內容（另因「重設示範資料」移到不公開的 `/demo` 頁，刪除資料段改為「清除這個網站的瀏覽器資料」）。
