@@ -188,7 +188,7 @@
 .buyer-notice__kind { font-size: var(--fs-sm); color: var(--color-muted-text); }
 .buyer-notice__title { font-size: var(--fs-body); color: var(--color-ink); overflow-wrap: anywhere; }
 .buyer-notice--new .buyer-notice__title { font-weight: var(--fw-semibold); }
-.buyer-notice--new .buyer-notice__kind::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 999px; background: var(--color-danger); vertical-align: 1px; }
+.buyer-notice--new .buyer-notice__kind::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 999px; background: var(--color-brand); vertical-align: 1px; }
 .buyer-notice__time { align-self: flex-start; padding-top: 4px; font-size: 10px; color: var(--color-muted-text); flex-shrink: 0; }
 .buyer-privacy { line-height: 1.6; }
 .buyer-privacy h2 { margin: var(--space-2) 0 var(--space-1); font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--color-ink); }

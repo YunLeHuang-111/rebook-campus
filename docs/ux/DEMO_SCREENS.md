@@ -51,3 +51,23 @@
 | 輸入驗證碼 | `/verify/code?challenge=…` | [402](assets/402-verify-code.png) |
 | 驗證結果 | `/verify/result` | [402](assets/402-verify-result.png) |
 | 個人化（Figma 02） | `/onboarding/preferences` | [402](assets/402-preferences.png) |
+
+## 2026-12-03 新增（中文介面、Doris Huang 示範身分）
+
+語言在「我的頁面 → 語言 · Language」切換。
+
+| 畫面 | 網址 | 截圖 |
+| --- | --- | --- |
+| 登入頁：隱私權說明小字連結 | `/verify` | [402](assets/402-zh-verify-privacy.png) |
+| 隱私權說明 | `/privacy` | [402](assets/402-zh-privacy.png) |
+| 首頁鈴鐺未讀數 | `/` | [402](assets/402-zh-home-bell.png) |
+| 通知（新書上架、收藏的書已售出） | `/notifications` | [402](assets/402-zh-notifications.png) |
+| 訊息頁未讀數 | `/messages` | [402](assets/402-zh-inbox-unread.png) |
+| 書籍詳情：收藏愛心 | `/books/demo-psy-dev` | [402](assets/402-zh-detail-favorite.png) |
+| 我的收藏 | `/favorites` | [402](assets/402-zh-favorites.png) |
+| 我的頁面：我的收藏、語言設定 | `/profile` | [402](assets/402-zh-profile-language.png) |
+| 練習刷卡結帳 | 上架費頁 → 前往結帳 | [402](assets/402-zh-checkout-card.png) |
+
+鈴鐺與通知截圖是先模擬「有 4 本新書上架」再拍的（第一次使用只建立基準、不會有通知）。
+
+Figma 對照圖（左 Figma 匯出、右 App，402 寬、英文介面）：[assets/figma-compare/](assets/figma-compare/)。

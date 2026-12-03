@@ -639,4 +639,5 @@ export const ZH: Record<string, string> = {
   "We’ll let you know about new books and when a book you saved is sold.": "有新書上架或你收藏的書售出時，會通知你。",
   "No notifications yet": "還沒有通知",
   "We’ll let you know when new books are listed or a book you saved is sold.": "有新書上架或你收藏的書售出時，會通知你。",
+  "Your campus. Your next chapter.": "你的校園，你的下一章。",
 };
