@@ -24,7 +24,7 @@
 .buyer-see-all span { font-size: 22px; line-height: 1; }
 .buyer-tiles { display: grid; gap: 14px; padding: 0 6px; }
 .buyer-tiles--3 { grid-template-columns: repeat(3, 1fr); gap: 22px; }
-.buyer-tiles--4 { grid-template-columns: repeat(4, 1fr); }
+.buyer-tiles--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .buyer-tile {
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px;
   padding: 10px 4px 12px; background: var(--color-card); border-radius: var(--radius-card);
@@ -39,6 +39,8 @@
 .buyer-tile--dept .buyer-tile__icon svg { width: 72%; max-width: 64px; }
 .buyer-tile__label { font-size: var(--fs-body-sm); font-weight: var(--fw-medium); line-height: 1.2; }
 .buyer-tile--dept .buyer-tile__label { font-size: var(--fs-body); }
+/* 五個字以上的科系簡稱（例如傳院不分系）：縮小一點保持一行，不把圖示擠小 */
+.buyer-tile--dept .buyer-tile__label--long { font-size: var(--fs-sm); white-space: nowrap; letter-spacing: -.03em; max-width: 100%; overflow: hidden; }
 @media (max-width: 380px) { .buyer-tiles--3 { gap: 12px; } .buyer-tiles--4 { gap: 10px; } .buyer-tile__label { font-size: var(--fs-sm); } }
 
 /* ---------- Search header + filters (Figma "Refine your search") ---------- */

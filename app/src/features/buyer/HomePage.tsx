@@ -2,19 +2,17 @@ import { useEffect, useState } from 'react';
 import type { Listing, PageDeps } from '../../contracts';
 import { EmptyState, ErrorState, Icon, ListingCard, LoadingState, TextField } from '../../ui';
 import { HomeSectionHeading, HomeTile, TILE_ICONS } from './HomeTiles';
+import { DEPT_ICONS, DEPT_SHORT, pickDepartmentTiles } from './DeptIcons';
 import { bookPath, departmentPath } from './paths';
 import { searchPath } from './queryParams';
 import { loadPreferences } from './preferences';
 import { getDepartment } from '../../reference/nccu';
-import { t } from '../../i18n';
+import { getLang, t } from '../../i18n';
 import { useUnreadNotices } from './notifications';
 
 type Load = { state: 'loading' } | { state: 'error'; message: string; code: string } | { state: 'done'; listings: Listing[] };
 
 /** Figma 首頁（iPhone 16 & 17 Pro - 1 截圖）：標題＋鈴鐺、搜尋、Find by Course、Browse by Department、教科書卡片。 */
-const DEPARTMENT_TILES = [
-  { id: 'mis', label: 'MIS' }, { id: 'stat', label: 'STAT' }, { id: 'psy', label: 'PSY' }, { id: 'econ', label: 'ECON' },
-] as const;
 
 export function HomePage({ services, navigate }: PageDeps) {
   const [keyword, setKeyword] = useState('');
@@ -22,6 +20,8 @@ export function HomePage({ services, navigate }: PageDeps) {
   const [reloadKey, setReloadKey] = useState(0);
   const myDept = getDepartment(loadPreferences()?.departmentId);
   const notices = useUnreadNotices(services);
+  // 依科系瀏覽：第一格是自己的科系，其餘三格每次打開首頁隨機
+  const [deptTiles] = useState(() => pickDepartmentTiles(myDept?.id));
 
   useEffect(() => {
     let alive = true;
@@ -73,8 +73,11 @@ export function HomePage({ services, navigate }: PageDeps) {
           </a>
         )}
         <div className="buyer-tiles buyer-tiles--4">
-          {DEPARTMENT_TILES.map((d) => (
-            <HomeTile key={d.id} size="dept" icon={TILE_ICONS[d.label]} label={d.label} href={departmentPath(d.id)} navigate={navigate} />
+          {deptTiles.map((id) => (
+            <HomeTile
+              key={id} size="dept" icon={DEPT_ICONS[id]} href={departmentPath(id)} navigate={navigate}
+              label={DEPT_SHORT[id]?.[getLang() === 'zh-Hant' ? 'zh' : 'en'] ?? getDepartment(id)?.name ?? id}
+            />
           ))}
         </div>
       </section>
