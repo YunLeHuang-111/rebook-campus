@@ -107,6 +107,7 @@ export function VerifyForm({ services, navigate, returnTo, challengeId = null, s
       <span className="onb-brand"><Icon name="book" size={30} /></span>
       <header className="onb-welcome">
         <h1>{t('Welcome to')}<br />ReBook NCCU</h1>
+        <p>{t('Your campus. Your next chapter.')}</p>
       </header>
 
       {REAL ? (

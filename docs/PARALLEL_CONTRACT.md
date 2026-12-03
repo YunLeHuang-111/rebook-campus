@@ -22,6 +22,8 @@
 | 5 | /sell、/sell/:draftId/preview、/sell/:listingId/success、/profile、/messages、/messages/:conversationId | ListingFormPage、ListingPreviewPage、ListingSuccessPage、ProfilePage、InboxPage、ChatPage |
 | 6 | /verify、/verify/code、/verify/result、/seller/fees、/checkout/:orderId、/payment/:orderId/result、/billing | VerifyEmailPage、VerifyCodePage、VerifyResultPage、SellerFeesPage、CheckoutPage、PaymentResultPage、BillingHistoryPage |
 
+契約外新增（不影響 5／6 的頁面與服務，記錄於 docs/ux/USER_FLOWS.md）：4 號 `/browse`、`/browse/:collection`、`/departments`、`/departments/:departmentId`、`/onboarding/preferences`、`/favorites`、`/notifications`、`/privacy`（BrowsePage、DepartmentsPage、DepartmentPage、PreferencesPage、FavoritesPage、NotificationsPage、PrivacyPage）；5 號 `/sell/:draftId/edit`（ListingFormPage）。
+
 每個 feature 提供 index.ts 匯出頁面。路由參數由 App 讀取後傳 props；導覽一律 `navigate(path: string): void`。登入返回只允許站內已知路由，不使用任意外部 return URL。
 
 共用 `PageDeps = { services: Services; navigate: (path: string) => void }`；各頁額外 props：詳情 listingId，預覽 draftId，成功 listingId，聊天 conversationId，結帳／付款結果 orderId；驗證流程 returnTo、email 可由 auth 服務保存。額外 props 的確切 TS 宣告由 5 在 contracts.ts 集中輸出，4、6 同日核對。

@@ -139,7 +139,7 @@
 .rb-count-badge {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
-  background: var(--color-danger); color: #fff; box-shadow: 0 0 0 2px var(--color-white);
+  background: var(--color-brand); color: #fff; box-shadow: 0 0 0 2px var(--color-white);
   font-size: 11px; font-weight: var(--fw-semibold); line-height: 1; font-variant-numeric: tabular-nums;
 }
 
