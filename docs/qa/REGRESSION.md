@@ -3,3 +3,29 @@
 - QA-001。驗證碼頁重掛載後仍可完成示範驗證，回到原草稿預覽。
 - QA-002。並行建單傳回相同 ID，過時版本拒付，成功後的失敗請求保留成功，發布重試不再付款。跨分頁同步待走查。
 - QA-003。真實模式：未驗證（Wayne）進 `/sell` → 「Sign in to sell」→ `/verify?returnTo=%2Fsell`；直接呼叫 `saveDraft` 回 UNVERIFIED；示範已驗證（Doris）可照常刊登（瀏覽器＋sellGate.test.tsx）。真實收件後返回 `/sell` 待用政大信箱走一次。
+
+## PR #19 後的回歸
+
+基線 `9b2c6bd` 通過 `npm run verify`，包含 67 個 Vitest 測試及 138 項服務檢查。以下自動化使用 Windows／Vitest／jsdom 與虛構資料。
+
+| 項目 | 自動化覆蓋及重現步驟 |
+| --- | --- |
+| 中英切換 | 我的頁面依次選繁體中文、English，檢查頁面標題、文件語言及登入頁隱私連結。另掃描全站的單引號 `t()` 字面值與共用元件的靜態文字屬性以檢查字典。全頁人工逐句比對為 **NOT RUN**。 |
+| 練習刷卡 | 空白送出時七個欄位皆標示無效。以非測試號碼送出，服務未被呼叫。末四碼 0002 被拒、4242 成功。付款後檢查 localStorage 與 sessionStorage 不含輸入的卡號、持卡人或帳單地址。 |
+| 未讀訊息 | 開啟 Alex 的訊息頁與未讀對話，再返回訊息頁，確認列表與底部圖示的未讀數清除。 |
+| 收藏 | 在商品頁加入收藏，至我的收藏檢查書目並移除，確認書目消失。 |
+| 通知 | 收藏示範已售書目，首頁鈴鐺顯示 1，開啟通知頁再回首頁，數字消失。 |
+| 隱私權 | 從中英文登入頁的隱私權連結開啟 `/privacy`，檢查中英文頁面內容。 |
+| 我的刊登 | 服務回傳已售書目在前，畫面仍把可購買書目排在已售之前。 |
+| 同頁底部圖示 | 沿用 `BottomNav.test.tsx`。點同一分頁觸發捲回頂端並聚焦標題。從分頁內的子頁點該圖示會回分頁首頁。 |
+
+## 給 4 號的隱私權文案核對
+
+練習刷卡的核心聲明和程式一致。表單資料只在頁面 state，付款服務只接收訂單 ID 與模擬結果，訂單與結果存在本機。隱私頁沒有個人聯絡資料。建議同步更正兩種語言的下列句子：
+
+| 現有句子 | 建議替換或補充 |
+| --- | --- |
+| 「政大 Google 信箱：只用來寄送驗證碼、確認你是政大學生。」 | 「真實登入使用政大 Google 信箱寄送驗證碼，確認你可收取該信箱的郵件，並建立登入工作階段。示範模式在本機驗證，不寄信。」 / “Real sign-in uses your NCCU Google email to send a code, verify access to the mailbox and establish a session. Demo sign-in verifies locally and sends no email.” |
+| 「用政大信箱登入時，信箱與顯示名稱由登入服務（Supabase）保存。」 | 保留並補充「瀏覽器也會保存登入工作階段和近期驗證紀錄。示範登入的帳號資訊與驗證紀錄只存在本機。」 / “The browser also keeps the sign-in session and recent verification records. Demo account and verification records stay in this browser.” |
+| 付款段落只列卡號、安全碼與帳單地址。 | 補列持卡人及到期日，並說明「只有模擬訂單與結果會保存在瀏覽器。」 / “The form fields, including cardholder name and expiry date, stay on the page. Only the simulated order and its outcome are stored in the browser.” |
+| 「首頁的『重設示範資料』可以清除這個瀏覽器裡的示範資料。」 | 「『重設示範資料』會重設書籍、對話與示範身分資料。若要移除收藏、通知、已讀紀錄及模擬訂單，請清除這個網站的瀏覽器資料。」 / “Reset demo data resets books, chats and demo identities. Clear this site’s browser data to remove favorites, notifications, read status and mock orders.” |
