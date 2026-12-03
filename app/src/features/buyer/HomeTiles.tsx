@@ -80,7 +80,7 @@ export function HomeTile({ icon, label, href, navigate, size }: TileProps) {
       }}
     >
       <span className="buyer-tile__icon">{icon}</span>
-      <span className="buyer-tile__label">{t(label)}</span>
+      <span className={`buyer-tile__label${Array.from(t(label)).length > 4 ? ' buyer-tile__label--long' : ''}`}>{t(label)}</span>
     </a>
   );
 }

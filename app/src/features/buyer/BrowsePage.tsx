@@ -11,12 +11,16 @@ import { t } from '../../i18n';
 
 export interface BrowsePageProps extends PageDeps { collection?: string }
 
-type Sort = 'newest' | 'priceAsc' | 'priceDesc';
+type Sort = 'newest' | 'priceAsc' | 'priceDesc' | 'status';
 
-function sortListings(ls: Listing[], sort: Sort): Listing[] {
+/** 出售狀況排序：可購買 → 保留中 → 已售出；同狀態內較新的在前 */
+const STATUS_ORDER = { available: 0, reserved: 1, sold: 2 } as const;
+
+export function sortListings(ls: Listing[], sort: Sort): Listing[] {
   const a = [...ls];
   if (sort === 'priceAsc') a.sort((x, y) => (x.priceTwd ?? 0) - (y.priceTwd ?? 0));
   else if (sort === 'priceDesc') a.sort((x, y) => (y.priceTwd ?? 0) - (x.priceTwd ?? 0));
+  else if (sort === 'status') a.sort((x, y) => STATUS_ORDER[x.tradeStatus] - STATUS_ORDER[y.tradeStatus] || y.updatedAt.localeCompare(x.updatedAt));
   else a.sort((x, y) => y.updatedAt.localeCompare(x.updatedAt));
   return a;
 }
@@ -41,7 +45,7 @@ export function BrowsePage({ services, navigate, collection = 'all' }: BrowsePag
         <>
           <div className="buyer-two">
             <SelectField label="College" value={college} onChange={setCollege} placeholder="All colleges" options={COLLEGES.map((c) => ({ value: c.id, label: c.name }))} />
-            <SelectField label="Sort" value={sort} onChange={(v) => setSort(v as Sort)} options={[{ value: 'newest', label: 'Newest' }, { value: 'priceAsc', label: 'Price: low to high' }, { value: 'priceDesc', label: 'Price: high to low' }]} />
+            <SelectField label="Sort" value={sort} onChange={(v) => setSort(v as Sort)} options={[{ value: 'newest', label: 'Newest' }, { value: 'priceAsc', label: 'Price: low to high' }, { value: 'priceDesc', label: 'Price: high to low' }, { value: 'status', label: 'Status: available, reserved, sold' }]} />
           </div>
           {load.state === 'done' && <p className="buyer-hint" aria-live="polite">{t(sorted.length === 1 ? '{n} book' : '{n} books', { n: sorted.length })}</p>}
           {load.state === 'done' && sorted.length === 0 && <EmptyState title="No books here yet" actionLabel="Sell a book" onAction={() => navigate('/sell')} />}

@@ -647,4 +647,5 @@ export const ZH: Record<string, string> = {
   "Image is too large (max {n} KB).": "圖片太大（最大 {n} KB）。",
   "Let interested students contact you through in-app chat": "讓有興趣的同學透過站內聊天聯絡你",
   "Favorites": "收藏",
+  "Status: available, reserved, sold": "出售狀況：可購買、保留中、已售出",
 };
