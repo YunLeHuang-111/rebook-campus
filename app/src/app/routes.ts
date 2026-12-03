@@ -6,7 +6,7 @@
 export type RouteName =
   // 4
   | 'home' | 'search' | 'bookDetail' | 'conditionGuide' | 'browse' | 'browseCollection' | 'departments' | 'department' | 'preferences'
-  | 'favorites' | 'notifications' | 'privacy'
+  | 'favorites' | 'notifications' | 'privacy' | 'demo'
   // 5
   | 'sell' | 'sellEdit' | 'sellPreview' | 'sellSuccess' | 'profile' | 'inbox' | 'chat'
   // 6
@@ -37,6 +37,8 @@ export const ROUTES: readonly RouteDef[] = [
   { name: 'favorites', pattern: '/favorites', owner: 4, exportName: 'FavoritesPage' },
   { name: 'notifications', pattern: '/notifications', owner: 4, exportName: 'NotificationsPage' },
   { name: 'privacy', pattern: '/privacy', owner: 4, exportName: 'PrivacyPage' },
+  // 展示用，網站上不放連結：切換示範帳號、重設示範資料
+  { name: 'demo', pattern: '/demo', owner: 4, exportName: 'DemoPage' },
   { name: 'sell', pattern: '/sell', owner: 5, exportName: 'ListingFormPage' },
   // 5 號提議（contracts.ts paths.editDraft）：續編草稿
   { name: 'sellEdit', pattern: '/sell/:draftId/edit', owner: 5, exportName: 'ListingFormPage' },

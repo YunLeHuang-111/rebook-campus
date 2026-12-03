@@ -60,3 +60,14 @@ a { color: var(--color-accent-text); }
 
 /* 再點一次底部分頁時，標題接收焦點但不畫框（滑鼠／觸控） */
 .app-main h1[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+
+/* ---------- 手機不亂縮放（4 號 2026-12-03） ----------
+ * iOS 在輸入框字小於 16px 時，點進去會自動放大畫面，離開後不會縮回 → 使用者要一直手動縮放。
+ * 觸控裝置上輸入框一律 16px；關掉雙擊放大；不允許整頁左右晃動。雙指縮放仍保留（無障礙需要）。
+ */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { overflow-x: clip; }
+body { touch-action: manipulation; }
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px !important; }
+}
