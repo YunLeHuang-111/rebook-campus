@@ -5,6 +5,7 @@
  * Role 5 pages and role 6 billing pages are feature-routed; verification still uses its design prototype.
  */
 import { useMemo, useState, type ReactNode } from 'react';
+import { HomeGate } from './app/HomeGate';
 import type { PageDeps, Services } from './contracts';
 import {
   BookDetailPage, BrowsePage, ConditionGuidePage, DepartmentPage, DepartmentsPage, FavoritesPage, HomePage, NotificationsPage, PreferencesPage, PrivacyPage, SearchPage, loadPreferences,
@@ -39,7 +40,7 @@ function sellGate(a: RenderArgs, returnTo: string, title: string, page: ReactNod
 
 /** null = route not implemented yet → PendingRoutePage. */
 const PAGES: Record<RouteName, ((a: RenderArgs) => ReactNode) | null> = {
-  home: (a) => <HomePage {...a.deps} />,
+  home: (a) => <HomeGate auth={a.deps.services.auth}><HomePage {...a.deps} /></HomeGate>,
   search: (a) => <SearchPage {...a.deps} search={a.search} />,
   bookDetail: (a) => <BookDetailPage {...a.deps} listingId={a.params.listingId} />,
   conditionGuide: (a) => <ConditionGuidePage {...a.deps} />,

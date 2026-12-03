@@ -34,3 +34,11 @@ export function useLocationPath(): [string, (path: string) => void] {
 
   return [path, navigate];
 }
+
+/** 換掉目前網址（不新增上一頁紀錄），用在自動轉址；App 透過 popstate 更新畫面 */
+export function redirect(next: string): void {
+  if (!next.startsWith('/') || next.startsWith('//')) return;
+  const state = (window.history.state as RbHistoryState | null) ?? { rbIndex: 0 };
+  window.history.replaceState(state, '', next);
+  window.dispatchEvent(new PopStateEvent('popstate'));
+}

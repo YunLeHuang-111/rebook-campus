@@ -89,3 +89,11 @@ Figma 對照圖（左 Figma 匯出、右 App，402 寬、英文介面）：[asse
   - 草稿與未付款：切到「草稿」分頁。
   - 收藏：前往我的收藏。
 - 點了之後焦點會移到書單標題或那本書，鍵盤和螢幕閱讀器使用者也能接著操作。
+
+## 分享連結的入口（2026-12-03）
+
+- 打開網址（`/`）時，未登入（訪客或未驗證）會直接換到登入頁 `/verify?returnTo=/`；登入後回首頁。
+- 已登入（政大帳號或已驗證的示範帳號）會直接進首頁。
+- 轉址用 replace，按「上一頁」不會在首頁與登入頁之間來回跳。
+- 實作：`app/src/app/HomeGate.tsx`、`useLocation.ts` 的 `redirect`；測試：`app/src/app/homeGate.test.tsx`。
+- 測試帳號：`/demo` 頁選 Doris Huang／Alex Chen（賣家）、Princess Chen（買家），不需要信箱；Wayne Huang 未驗證，會被帶到登入頁。
