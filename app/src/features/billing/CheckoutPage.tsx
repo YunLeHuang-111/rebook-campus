@@ -33,6 +33,7 @@ export function CheckoutPage({ services, navigate, orderId }: CheckoutPageProps)
     flight.current = true; setBusy(true); setError(undefined);
     const result = await services.billing.simulatePayment(orderId, outcome);
     if (!result.ok) {
+      if (result.error.code === 'UNVERIFIED') navigate(paths.verify(paths.checkout(orderId)));
       flight.current = false; setBusy(false); setError(`${result.error.message} (${result.error.code})`); return;
     }
     if (result.data.status === 'succeeded') await services.catalog.publishPaidDraft(result.data.draftId, result.data.id);
@@ -57,16 +58,16 @@ export function CheckoutPage({ services, navigate, orderId }: CheckoutPageProps)
       </Card>
       <MockNotice title="Classroom payment simulation"><p>Choose a test result below. This does not collect payment details or charge money.</p></MockNotice>
       {error && <p className="bill-error" role="alert">{error}</p>}
-      {staleDraft ? (
+      {alreadyPaid ? (
+        <>
+          <p className="bill-paid" role="status">This order is already paid.</p>
+          <Button fullWidth onClick={() => navigate(paths.paymentResult(order.id))}>Continue to publication status</Button>
+        </>
+      ) : staleDraft ? (
         <>
           <p className="bill-error" role="alert">This order is for revision {order.revision}, but the draft is now revision {listing.revision}. No payment was taken. Review the latest draft and start a new fee order.</p>
           <Button fullWidth onClick={() => navigate(paths.editDraft(order.draftId))}>Review latest draft</Button>
           <Button fullWidth variant="secondary" onClick={() => navigate(paths.billing())}>Billing history</Button>
-        </>
-      ) : alreadyPaid ? (
-        <>
-          <p className="bill-paid" role="status">This order is already paid. You won’t be charged again.</p>
-          <Button fullWidth onClick={() => navigate(paths.paymentResult(order.id))}>Continue to publication status</Button>
         </>
       ) : order.status !== 'pending' && order.status !== 'processing' ? (
         <>
