@@ -8,10 +8,10 @@ export { nccuNameOf, type NccuAuthService } from './nccuAuth';
 
 export function createAuthService() {
   const demo = createStubAuthService();
-  const nccu = AUTH_MODE === 'nccu'
-    ? createNccuAuthService(createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: { persistSession: true, storageKey: 'rebook.nccu.session' },
-    }).auth, demo)
+  const client = AUTH_MODE === 'nccu'
+    ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, storageKey: 'rebook.nccu.session' } })
     : null;
-  return { auth: nccu ?? demo, nccu };
+  const nccu = client ? createNccuAuthService(client.auth, demo) : null;
+  // client：App 用來同步共用資料（app/cloudSync.ts）；只用公開的 anon key，權限由資料庫 RLS 把關
+  return { auth: nccu ?? demo, nccu, client };
 }
