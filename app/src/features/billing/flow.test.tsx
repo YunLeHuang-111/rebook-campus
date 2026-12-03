@@ -116,6 +116,11 @@ it('resumes an unverified draft, retries mock checkout and publication, then sea
   await click(/Continue to checkout/);
   // 非測試卡號：表單擋下，不會送出付款
   const tries = vi.spyOn(services.billing, 'simulatePayment');
+  await click(/^Pay .* \(simulated\)$/);
+  for (const field of ['Name on card', 'Card number', 'Expiry (MM/YY)', 'Security code', 'Address', 'City', 'Postal code']) {
+    expect(screen.getByLabelText(field).getAttribute('aria-invalid')).toBe('true');
+  }
+  expect(tries).not.toHaveBeenCalled();
   await payWithCard('5555 5555 5555 4444');
   await screen.findByText(/only accepts the test card numbers/);
   expect(tries).not.toHaveBeenCalled();
@@ -131,6 +136,12 @@ it('resumes an unverified draft, retries mock checkout and publication, then sea
   const simulate = vi.spyOn(services.billing, 'simulatePayment');
   await payWithCard('4242 4242 4242 4242');
   await screen.findByText('Paid · publication pending');
+  for (const storage of [localStorage, sessionStorage]) {
+    const stored = Object.entries(storage).flat().join(' ');
+    expect(stored).not.toMatch(/4242\s?4242\s?4242\s?4242|4000\s?0000\s?0000\s?0002|5555\s?5555\s?5555\s?4444/);
+    expect(stored).not.toContain('No. 64, Sec. 2, Zhinan Rd.');
+    expect(stored).not.toContain('Test Student');
+  }
   view.unmount();
   render(<App services={services} />);
   await click('Retry publication');
