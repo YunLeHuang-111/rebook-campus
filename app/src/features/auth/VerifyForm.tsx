@@ -3,7 +3,7 @@ import type { PageDeps, VerificationChallenge } from '../../contracts';
 import { Button, Icon, MockNotice, TextField } from '../../ui';
 import { CODE_TTL_MS, DEMO_CODE } from '../../services/mockAuth';
 import { AUTH_MODE, OTP_TTL_SECONDS } from '../../app/authConfig';
-import { t, tr } from '../../i18n';
+import { getLang, t, tr } from '../../i18n';
 
 import { MAX_ATTEMPTS, NCCU_EMAIL_DOMAIN, RESEND_SECONDS, isVerificationEmail } from '../../services/authRules';
 
@@ -131,6 +131,12 @@ export function VerifyForm({ services, navigate, returnTo, challengeId = null, s
             ? <Button variant="text" disabled={busy !== null} onClick={() => { try { sessionStorage.removeItem(SS_KEY); } catch { /* */ } navigate(`/verify${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`); }}>Change email</Button>
             : <Button variant="text" loading={busy === 'send'} onClick={send}>Send code</Button>}
         </div>
+        {!challenge && (
+          <p className="onb-privacy">
+            {t('By continuing, you agree to our')}{getLang() === 'en' ? ' ' : ''}
+            <a href="/privacy" onClick={(e) => { e.preventDefault(); navigate('/privacy'); }}>{t('Privacy notice')}</a>{t('.')}
+          </p>
+        )}
 
         {step === 'code' && challenge && <fieldset className="onb-code" disabled={busy !== null} aria-describedby="code-help">
           <legend>{t('Verification code')}</legend>

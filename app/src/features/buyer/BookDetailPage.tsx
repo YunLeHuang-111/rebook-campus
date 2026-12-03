@@ -10,6 +10,7 @@ import { courseUseMatches, hasCourseConditions } from './matching';
 import { goBack } from './nav';
 import { readLastQuery } from './queryParams';
 import { t, tr } from '../../i18n';
+import { FavoriteButton } from './FavoriteButton';
 
 type Load =
   | { state: 'loading' }
@@ -116,6 +117,7 @@ export function BookDetailPage({ services, navigate, listingId }: BookDetailPage
           <p className="buyer-summary__price">{formatTwd(listing.priceTwd)}</p>
           <p className="buyer-summary__status">{status.label}</p>
         </div>
+        {!isOwn && <FavoriteButton listingId={listing.id} userId={me?.id} onNeedSignIn={() => navigate(verifyPath(here))} />}
       </section>
 
       {listing.tradeStatus !== 'available' && (

@@ -7,6 +7,7 @@ import { searchPath } from './queryParams';
 import { loadPreferences } from './preferences';
 import { getDepartment } from '../../reference/nccu';
 import { t } from '../../i18n';
+import { useUnreadNotices } from './notifications';
 
 type Load = { state: 'loading' } | { state: 'error'; message: string; code: string } | { state: 'done'; listings: Listing[] };
 
@@ -20,6 +21,7 @@ export function HomePage({ services, navigate }: PageDeps) {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [reloadKey, setReloadKey] = useState(0);
   const myDept = getDepartment(loadPreferences()?.departmentId);
+  const notices = useUnreadNotices(services);
 
   useEffect(() => {
     let alive = true;
@@ -36,11 +38,14 @@ export function HomePage({ services, navigate }: PageDeps) {
     <div className="buyer-page buyer-home">
       <header className="buyer-home-header">
         <h1 className="buyer-home-title">ReBook NCCU</h1>
-        {/* 通知服務不在 MVP；鈴鐺導向訊息列表，不顯示假的未讀數 */}
-        <button type="button" className="rb-icon-button" aria-label={t('Messages')} onClick={() => navigate('/messages')}>
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="var(--color-ink)" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M6 9a6 6 0 0 1 12 0c0 6 2 8 2 8H4s2-2 2-8Z" /><path d="M10 20a2 2 0 0 0 4 0" />
-          </svg>
+        {/* 通知：新書上架、收藏的書已售出（notifications.ts）；數字是未讀通知數 */}
+        <button
+          type="button" className="rb-icon-button buyer-bell"
+          aria-label={notices > 0 ? t('Notifications, {n} new', { n: notices }) : t('Notifications')}
+          onClick={() => navigate('/notifications')}
+        >
+          <Icon name="bell" size={30} color="var(--color-ink)" strokeWidth={1.9} />
+          {notices > 0 && <span className="rb-count-badge buyer-bell__badge" aria-hidden="true">{notices > 99 ? '99+' : notices}</span>}
         </button>
       </header>
 

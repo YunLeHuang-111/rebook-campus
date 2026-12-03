@@ -8,6 +8,7 @@ import { COLLEGES, departmentsOf, getDepartment } from '../../reference/nccu';
 import { loadPreferences, savePreferences } from '../buyer/preferences';
 import { signOutCurrentUser } from '../../app/services';
 import { t, tr, tRecord } from '../../i18n';
+import { useFavoriteCount } from '../buyer/favorites';
 
 const NAME_MAX = 40;
 /** 新帳號在填名字前的暫用名稱；不預填到名字欄 */
@@ -22,6 +23,7 @@ type Load = { state: 'loading' } | { state: 'error'; message: string; code: stri
  */
 export function ProfilePage({ services, navigate }: PageDeps) {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
+  const favoriteCount = useFavoriteCount(load.state === 'done' ? load.me?.id : null);
   const [reloadKey, setReloadKey] = useState(0);
   const [tab, setTab] = useState<'published' | 'drafts'>('published');
   const [editing, setEditing] = useState(false);
@@ -68,7 +70,9 @@ export function ProfilePage({ services, navigate }: PageDeps) {
     );
   }
 
-  const published = listings.filter((l) => l.publicationStatus === 'published');
+  // 已售出的書排到最下面（其餘維持原本順序），方便找還在賣的書
+  const published = listings.filter((l) => l.publicationStatus === 'published')
+    .sort((a, b) => Number(a.tradeStatus === 'sold') - Number(b.tradeStatus === 'sold'));
   const drafts = listings.filter((l) => l.publicationStatus !== 'published');
   const active = published.filter((l) => l.tradeStatus !== 'sold').length;
   const sold = published.filter((l) => l.tradeStatus === 'sold').length;
@@ -153,6 +157,7 @@ export function ProfilePage({ services, navigate }: PageDeps) {
 
       <ul className="proto-menu" aria-label={t('More')}>
         {[
+          { icon: 'heart' as const, label: 'My favorites', path: '/favorites', count: favoriteCount },
           { icon: 'filter' as const, label: 'My preferences', path: '/onboarding/preferences?returnTo=%2Fprofile' },
           { icon: 'chat' as const, label: 'My messages', path: '/messages' },
           { icon: 'book' as const, label: 'Listing fees & payments', path: '/billing' },
@@ -160,7 +165,7 @@ export function ProfilePage({ services, navigate }: PageDeps) {
         ].map((m) => (
           <li key={m.path}>
             <a href={m.path} onClick={(e) => { e.preventDefault(); navigate(m.path); }}>
-              <Icon name={m.icon} size={22} /> <span>{t(m.label)}</span> <Icon name="arrow" size={18} />
+              <Icon name={m.icon} size={22} /> <span>{t(m.label)}</span> {'count' in m && m.count ? <span className="proto-menu__count">{m.count}</span> : null} <Icon name="arrow" size={18} />
             </a>
           </li>
         ))}

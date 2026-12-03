@@ -24,6 +24,7 @@ const PATHS = {
   alert: <><path d="M12 3 2 21h20L12 3Z" /><path d="M12 10v5m0 3v.01" /></>,
   info: <><circle cx="12" cy="12" r="10" /><path d="M12 11v6m0-10v.01" /></>,
   pencil: <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Zm-2 2 3 3" />,
+  bell: <><path d="M6 9a6 6 0 0 1 12 0c0 6 2 8 2 8H4s2-2 2-8Z" /><path d="M10 20a2 2 0 0 0 4 0" /></>,
   question: <><circle cx="12" cy="12" r="10" /><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14m0 3v.01" /></>,
 } as const;
 
@@ -38,16 +39,18 @@ export interface IconProps {
   /** Provide a label only when the icon is the sole content of a control */
   label?: string;
   className?: string;
+  /** 填滿顏色（例如已收藏的實心愛心）；預設不填 */
+  fill?: string;
 }
 
-export function Icon({ name, size = 24, color = 'var(--color-brand)', strokeWidth = 1.7, label, className }: IconProps) {
+export function Icon({ name, size = 24, color = 'var(--color-brand)', strokeWidth = 1.7, label, className, fill = 'none' }: IconProps) {
   return (
     <svg
       className={className}
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={fill}
       stroke={color}
       strokeWidth={strokeWidth}
       strokeLinecap="round"

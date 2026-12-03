@@ -3,6 +3,14 @@ import { t, tr } from '../i18n';
 
 const tr2 = (key: string, n: number) => t(key, { n });
 
+function scrollToTop() {
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  // 焦點移到頁面標題，讓鍵盤與螢幕閱讀器使用者也回到開頭
+  const heading = document.querySelector<HTMLElement>('.app-main h1');
+  if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
+}
+
 export type NavTab = 'home' | 'search' | 'sell' | 'chat' | 'profile';
 
 const TABS: { key: NavTab; label: string; icon: IconName; path: string }[] = [
@@ -36,6 +44,8 @@ export function BottomNav({ active, navigate, badges }: BottomNavProps) {
             onClick={(e) => {
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
               e.preventDefault();
+              // 已經在這個分頁的首頁時再點一次：捲回最上面（不重新載入，保留搜尋條件等狀態）
+              if (window.location.pathname === t.path) { scrollToTop(); return; }
               navigate(t.path);
             }}
           >

@@ -160,3 +160,7 @@
 .onb-code__boxes input[aria-invalid="true"] { border-color: var(--color-danger); background: var(--color-danger-soft); }
 .onb-code:disabled .onb-code__boxes input { opacity: .55; }
 @media (max-width: 380px) { .onb-code__boxes { gap: 6px; } }
+
+.proto-menu__count { min-width: 24px; padding: 1px 8px; border-radius: 999px; background: var(--color-field); font-size: var(--fs-sm); font-weight: var(--fw-semibold); color: var(--color-ink); text-align: center; }
+.onb-privacy { margin: 0; font-size: var(--fs-xs); color: var(--color-muted-text); }
+.onb-privacy a { color: var(--color-accent-text, var(--color-ink)); text-decoration: underline; text-underline-offset: 2px; }
