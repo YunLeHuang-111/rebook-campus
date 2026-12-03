@@ -12,13 +12,10 @@
  */
 import type { SupabaseClient, User as SupabaseUser } from '@supabase/supabase-js';
 import type { AuthService, Result, User, VerificationChallenge } from '../contracts';
-import { NCCU_EMAIL_DOMAINS, OTP_TTL_SECONDS, isNccuEmail } from './authConfig';
-
-export const RESEND_SECONDS = 60;
-export const MAX_ATTEMPTS = 5;
+import { OTP_TTL_SECONDS } from '../app/authConfig';
+import { DISPLAY_NAME_MAX, MAX_ATTEMPTS, NCCU_EMAIL_DOMAIN, NEW_ACCOUNT_NAME, RESEND_SECONDS, isVerificationEmail } from './authRules';
 const CHALLENGES_KEY = 'rebook.nccu.challenges';
 const USE_DEMO_KEY = 'rebook.nccu.useDemo';
-const NEW_ACCOUNT_NAME = 'New student';
 
 const ok = <T,>(data: T): Result<T> => ({ ok: true, data });
 const fail = <T,>(code: string, message: string): Result<T> => ({ ok: false, error: { code, message } });
@@ -50,7 +47,7 @@ export function toAppUser(u: SupabaseUser): User {
     id: u.id,
     displayName: name || NEW_ACCOUNT_NAME,
     email,
-    verificationStatus: u.email_confirmed_at && isNccuEmail(email) ? 'nccuVerified' : 'unverified',
+    verificationStatus: u.email_confirmed_at && isVerificationEmail(email) ? 'nccuVerified' : 'unverified',
   };
 }
 
@@ -60,7 +57,7 @@ function sendError<T>(e: { code?: string; message: string; status?: number }): R
   if (code === 'email_address_not_authorized') return fail('STORAGE_ERROR', 'Email sending is not set up yet (Supabase custom SMTP needed). Ask the project owner.');
   if (code.includes('rate_limit') || e.status === 429) return fail('RESEND_TOO_SOON', 'Too many emails sent. Please wait a minute and try again.');
   if (code === 'email_address_invalid' || code === 'validation_failed') return fail('VALIDATION_ERROR', 'Enter a valid NCCU email address.');
-  if (code.startsWith('hook') || e.status === 403) return fail('VALIDATION_ERROR', `Only NCCU Google email (${NCCU_EMAIL_DOMAINS.map((d) => '@' + d).join(' or ')}) can sign up.`);
+  if (code.startsWith('hook') || e.status === 403) return fail('VALIDATION_ERROR', `Only NCCU Google email (@${NCCU_EMAIL_DOMAIN}) can sign up.`);
   if (!e.status || /fetch|network/i.test(e.message)) return fail('STORAGE_ERROR', 'Could not reach the sign-in service. Check your internet connection, or the Supabase settings in .env.local.');
   return fail('STORAGE_ERROR', `Could not send the code: ${e.message}`);
 }
@@ -77,12 +74,12 @@ export function createNccuAuthService(auth: SupabaseAuthLike, demo: DemoAuth): N
     return remember(!error && data.session?.user ? toAppUser(data.session.user) : null);
   }
 
-  async function send(email: string, previous?: VerificationChallenge): Promise<Result<VerificationChallenge>> {
+  async function send(email: string): Promise<Result<VerificationChallenge>> {
     const { error } = await auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
     if (error) return sendError(error);
     const t = Date.now();
     const list = loadChallenges();
-    if (previous) for (const c of list) if (c.id === previous.id && c.status === 'pending') c.status = 'expired';
+    for (const c of list) if (c.email === email && c.status === 'pending') c.status = 'expired';
     const ch: VerificationChallenge = {
       id: uid(), userId: '', email,
       expiresAt: new Date(t + OTP_TTL_SECONDS * 1000).toISOString(),
@@ -111,7 +108,12 @@ export function createNccuAuthService(auth: SupabaseAuthLike, demo: DemoAuth): N
 
     async beginVerification(email) {
       const e = email.trim().toLowerCase();
-      if (!isNccuEmail(e) || e.length > 254) return fail('VALIDATION_ERROR', `Use your NCCU Google email (${NCCU_EMAIL_DOMAINS.map((d) => '…@' + d).join(' or ')}).`);
+      if (!isVerificationEmail(e)) return fail('VALIDATION_ERROR', `Use your NCCU Google email (@${NCCU_EMAIL_DOMAIN}).`);
+      const previous = loadChallenges().filter((item) => item.email === e).at(-1);
+      if (previous && previous.status !== 'completed') {
+        const wait = Date.parse(previous.resendAfter) - Date.now();
+        if (wait > 0) return fail('RESEND_TOO_SOON', `You can resend in ${Math.ceil(wait / 1000)} s.`);
+      }
       return send(e);
     },
 
@@ -158,7 +160,10 @@ export function createNccuAuthService(auth: SupabaseAuthLike, demo: DemoAuth): N
       if (ch.status === 'completed') return fail('CONFLICT', 'You are already verified.');
       const wait = Date.parse(ch.resendAfter) - Date.now();
       if (wait > 0) return fail('RESEND_TOO_SOON', `You can resend in ${Math.ceil(wait / 1000)} s.`);
-      return send(ch.email, ch);
+      if (loadChallenges().filter((item) => item.email === ch.email).at(-1)?.id !== ch.id) {
+        return fail('CODE_EXPIRED', 'This code request was replaced.');
+      }
+      return send(ch.email);
     },
 
     async updateDisplayName(displayName) {
@@ -168,7 +173,7 @@ export function createNccuAuthService(auth: SupabaseAuthLike, demo: DemoAuth): N
       }
       const name = displayName.trim().replace(/\s+/g, ' ');
       if (!name) return fail('VALIDATION_ERROR', 'Enter your name.');
-      if (Array.from(name).length > 40) return fail('VALIDATION_ERROR', 'Name must be 40 characters or fewer.');
+      if (Array.from(name).length > DISPLAY_NAME_MAX) return fail('VALIDATION_ERROR', `Name must be ${DISPLAY_NAME_MAX} characters or fewer.`);
       const { data, error } = await auth.updateUser({ data: { display_name: name } });
       if (error || !data.user) return fail('STORAGE_ERROR', error?.message ?? 'Could not save your name.');
       return ok(remember(toAppUser(data.user))!);

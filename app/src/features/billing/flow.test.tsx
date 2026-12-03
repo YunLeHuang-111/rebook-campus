@@ -1,0 +1,145 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { App } from '../../App';
+import { createServices } from '../../app/services';
+import { DEMO_PEOPLE } from '../../app/demoShelf';
+import { paths, type Result } from '../../contracts';
+
+vi.mock('../../app/authConfig', async (importOriginal) => ({
+  ...await importOriginal<typeof import('../../app/authConfig')>(),
+  AUTH_MODE: 'mock',
+}));
+
+function data<T>(result: Result<T>): T {
+  if (!result.ok) throw new Error(result.error.message);
+  return result.data;
+}
+
+async function click(name: string | RegExp) {
+  const button = await screen.findByRole('button', { name });
+  await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(button);
+}
+
+function fill(label: string | RegExp, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  sessionStorage.clear();
+  vi.restoreAllMocks();
+  Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+});
+
+it('resumes an unverified draft, retries mock checkout and publication, then searches, chats and updates trade status', async () => {
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: () => {} });
+  const services = createServices();
+  const show = (path: string) => {
+    act(() => {
+      history.replaceState(null, '', path);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+  };
+  const search = { teacherName: 'QA Teacher', courseName: 'QA Course', academicYear: 115, semester: 'first', edition: 'QA Edition' } as const;
+  show(paths.sell());
+  let view = render(<App services={services} />);
+  await screen.findByLabelText('Book title');
+  await click('Preview listing');
+  expect(window.location.pathname).toBe(paths.sell());
+
+  fill('Book title', 'QA Chapter Textbook');
+  fill('Edition', 'QA Edition');
+  fill(/Price/, '250');
+  fill('Teacher', 'QA Teacher');
+  fill('Course', 'QA Course');
+  fill(/Academic year/, '115');
+  fill('Semester', 'first');
+  fill(/How much will you describe/, 'partial');
+  await click('Add chapter');
+  fill('Chapter no.', '3');
+  fill('Highlighting', 'some');
+  fireEvent.click(screen.getByLabelText('No known defects'));
+  await click('Preview listing');
+  await screen.findByRole('button', { name: 'Verify to continue' });
+  const preview = window.location.pathname;
+  const draft = data(await services.catalog.getOwnListings()).find((item) => item.title === 'QA Chapter Textbook')!;
+  expect(draft.chapterConditions[0].chapterNumber).toBe(3);
+  expect(await services.catalog.submitForPayment(draft.id, draft.revision)).toMatchObject({ error: { code: 'UNVERIFIED' } });
+  expect(await services.billing.createOrder(draft.id)).toMatchObject({ error: { code: 'UNVERIFIED' } });
+
+  await click('Verify to continue');
+  fill('NCCU student email', 'demo.qa@g.nccu.edu.tw');
+  await click('Send code');
+  await screen.findByLabelText('Digit 1');
+  view.unmount();
+  view = render(<App services={services} />);
+  fireEvent.paste(screen.getByLabelText('Digit 1'), { clipboardData: { getData: () => '000000' } });
+  await click('Verify & continue');
+  await screen.findByText(/4 tries left/);
+  fireEvent.paste(screen.getByLabelText('Digit 1'), { clipboardData: { getData: () => '123456' } });
+  await click('Verify & continue');
+  await click('Skip for now');
+  expect(window.location.pathname).toBe(preview);
+  await click('Continue to listing fee');
+  await screen.findByRole('button', { name: /Continue to checkout/ });
+  const [first, second] = await Promise.all([
+    services.billing.createOrder(draft.id),
+    services.billing.createOrder(draft.id),
+  ]);
+  expect(data(first).id).toBe(data(second).id);
+  const edited = data(await services.catalog.saveDraft({ ...draft, description: 'Updated preview' }, draft.revision));
+  expect(edited.revision).toBe(draft.revision + 1);
+  expect(await services.billing.simulatePayment(data(first).id, 'success')).toMatchObject({ error: { code: 'CONFLICT' } });
+  data(await services.catalog.submitForPayment(edited.id, edited.revision));
+  show(preview);
+  await click('Go to listing fee');
+  await click(/Continue to checkout/);
+  await click('Cancel payment');
+  await screen.findByText('Payment cancelled');
+  await click('Return to listing fee');
+  await click(/Continue to checkout/);
+  await click('Simulate payment failure');
+  await screen.findByText('Payment failed');
+  expect(data(await services.catalog.search(search))).toHaveLength(0);
+  await click('Return to listing fee');
+  await click(/Continue to checkout/);
+
+  const publish = vi.spyOn(services.catalog, 'publishPaidDraft');
+  publish.mockResolvedValueOnce({ ok: false, error: { code: 'STORAGE_ERROR', message: 'QA simulated write failure' } });
+  const simulate = vi.spyOn(services.billing, 'simulatePayment');
+  await click('Simulate successful payment');
+  await screen.findByText('Paid · publication pending');
+  view.unmount();
+  render(<App services={services} />);
+  await click('Retry publication');
+  await screen.findByRole('button', { name: 'View listing' });
+  expect(simulate).toHaveBeenCalledTimes(1);
+  expect(publish).toHaveBeenCalledTimes(2);
+  expect(data(await services.catalog.search(search)).map((listing) => listing.id)).toEqual([draft.id]);
+  const paid = data(await services.billing.listOwnOrders()).find((order) => order.status === 'succeeded')!;
+  expect(data(await services.billing.simulatePayment(paid.id, 'failure')).status).toBe('succeeded');
+
+  data(await services.auth.selectDemoUser(DEMO_PEOPLE.doris));
+  expect(data(await services.billing.listOwnOrders())).toHaveLength(0);
+  expect((await services.billing.getOrder(paid.id)).ok).toBe(false);
+  show(paths.bookDetail(draft.id));
+  await screen.findByRole('heading', { name: 'QA Chapter Textbook' });
+  await click('Chat with seller');
+  const messageInput = await screen.findByPlaceholderText('Write a message…');
+  fireEvent.change(messageInput, { target: { value: 'Is this book still available?' } });
+  await click('Send');
+  await screen.findByText('Is this book still available?');
+  expect(data(await services.catalog.getListing(draft.id)).tradeStatus).toBe('available');
+
+  data(await services.auth.selectDemoUser(draft.sellerId));
+  show(paths.profile());
+  await click('Mark reserved');
+  await click('Mark available');
+  await click('Mark sold');
+  await click('Confirm sold (final)');
+  await screen.findByText('Sold is final in this MVP.');
+  expect(data(await services.catalog.getListing(draft.id)).tradeStatus).toBe('sold');
+}, 20000);

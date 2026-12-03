@@ -11,13 +11,10 @@ import type { Services } from '../contracts';
 import { createCatalogService } from '../services/catalog';
 import { createChatService } from '../services/chat';
 import { createBillingService } from '../services/billing';
-import { configureStubAuth, createStubAuthService, findUser, resetStubAuth, signOutStub } from '../stubs/authBilling';
+import { configureStubAuth, createAuthService, findUser, nccuNameOf, resetStubAuth, signOutStub, type NccuAuthService } from '../services/auth';
 import { ok } from '../contracts';
 import { getDemoPeople, getSeedConversations, getSeedListings, getSeedMessages } from './demoShelf';
 import { setDisplayNameResolver } from '../ui/people';
-import { createClient } from '@supabase/supabase-js';
-import { AUTH_MODE, SUPABASE_ANON_KEY, SUPABASE_URL } from './authConfig';
-import { createNccuAuthService, nccuNameOf, type NccuAuthService } from './nccuAuth';
 
 /** 政大信箱真實驗證的服務（AUTH_MODE === 'nccu' 時才有） */
 let nccuAuth: NccuAuthService | null = null;
@@ -38,11 +35,8 @@ let resetters: ResetFn[] = [];
 export function createServices(): Services {
   // 範例人物（Figma：Wayne／Princess／Doris／Alex），沿用 5 號使用者 ID
   configureStubAuth({ seedUsers: getDemoPeople });
-  const demoAuth = createStubAuthService();
-  nccuAuth = AUTH_MODE === 'nccu'
-    ? createNccuAuthService(createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, storageKey: 'rebook.nccu.session' } }).auth, demoAuth)
-    : null;
-  const auth = nccuAuth ?? demoAuth;
+  const { auth, nccu } = createAuthService();
+  nccuAuth = nccu;
   // eslint-disable-next-line prefer-const
   let billing: Services['billing'];
   const catalog = createCatalogService(
