@@ -1,12 +1,9 @@
 import { useEffect, useState } from 'react';
-import { isVerified, type PageDeps, type User } from '../contracts';
-import { Badge, Button, Icon, LoadingState, VERIFICATION_LABEL } from '../ui';
-import { PrototypeBanner } from './common';
-
-export interface VerifyResultPrototypeProps extends PageDeps { returnTo?: string; hasPreferences: boolean }
+import { isVerified, type VerifyResultPageProps, type User } from '../../contracts';
+import { Badge, Button, Icon, LoadingState, VERIFICATION_LABEL } from '../../ui';
 
 /** 驗證結果（6 號 VerifyResultPage 的原型）。成功後先做個人化（首次），再回原本的站內頁面。 */
-export function VerifyResultPrototype({ services, navigate, returnTo, hasPreferences }: VerifyResultPrototypeProps) {
+export function VerifyResultPage({ services, navigate, returnTo, hasPreferences }: VerifyResultPageProps & { hasPreferences: boolean }) {
   const [me, setMe] = useState<User | null | undefined>(undefined);
   useEffect(() => {
     let alive = true;
@@ -21,11 +18,10 @@ export function VerifyResultPrototype({ services, navigate, returnTo, hasPrefere
 
   return (
     <div className="proto-page proto-success">
-      <PrototypeBanner owner={6} feature="features/auth · VerifyResultPage" />
       <span className="proto-success__icon"><Icon name={verified ? 'check' : 'alert'} size={36} color={verified ? undefined : 'var(--color-danger)'} /></span>
       <h1>{verified ? 'You’re verified!' : 'Not verified yet'}</h1>
-      {me && <Badge tone={verified ? 'success' : 'warning'} icon="shield">{me.displayName === 'New student' ? me.email : me.displayName} · {VERIFICATION_LABEL[me.verificationStatus]}</Badge>}
-      <p className="proto-sub">{verified ? (me?.verificationStatus === 'nccuVerified' ? 'Your NCCU email is verified. You can now chat with sellers and list books.' : 'You can now chat with sellers and list books. This is a classroom demo verification, not an official NCCU check.') : 'Go back and enter the demo code.'}</p>
+      {me && <Badge tone={verified ? 'success' : 'warning'} icon="shield">{VERIFICATION_LABEL[me.verificationStatus]}</Badge>}
+      <p className="proto-sub">{verified ? (me?.verificationStatus === 'nccuVerified' ? 'Your NCCU email is verified. You can now chat with sellers and list books.' : 'You can now chat with sellers and list books. This is a classroom demo verification, not an official NCCU check.') : 'Go back to request a verification code.'}</p>
       {verified ? (
         hasPreferences ? (
           <Button fullWidth onClick={() => navigate(next)}>Continue</Button>

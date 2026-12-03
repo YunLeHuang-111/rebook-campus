@@ -23,9 +23,9 @@
 
 URL 中不合法的值（非數字學年、未知學期／狀態、負價格）會被忽略，不猜測。
 
-## 刊登（5 補；4 號原型已實作的版本）
+## 刊登（5 號）
 
-規則唯一來源為 5 號 `app/src/services/listingValidation.ts`（限制值見 contracts.ts `LISTING_LIMITS`）；4 號原型 `prototypes/validation.ts` 只把 5 號欄位路徑對應到表單欄位。摘要：書名 1–200、版次 1–100、作者 ≤100、描述 ≤2000、書價 1–999,999 整數；課程紀錄 1–10 筆，老師／課程 1–100 字、民國學年度 100–200、學期必選、版次與商品一致；章號 1–999 不重複、章名 ≤100、說明 ≤1000、每章照片 ≤5；complete 需總章數且 1..N 齊全、partial 至少 1 章；其他瑕疵需列出或勾「No known defects」（`noKnownDefects`，兩者不能並存）。草稿儲存不跑發布驗證；Preview 時跑，錯誤列在頂部並保留輸入。
+規則唯一來源為 5 號 `app/src/services/listingValidation.ts`（限制值見 contracts.ts `LISTING_LIMITS`）；正式頁 `features/seller/validation.ts`（5 號）把欄位路徑對應到表單欄位。摘要：書名 1–200、版次 1–100、作者 ≤100、描述 ≤2000、書價 1–999,999 整數；課程紀錄 1–10 筆，老師／課程 1–100 字、民國學年度 100–200、學期必選、版次與商品一致；章號 1–999 不重複、章名 ≤100、說明 ≤1000、每章照片 ≤5；complete 需總章數且 1..N 齊全、partial 至少 1 章；其他瑕疵需列出或勾「No known defects」（`noKnownDefects`，兩者不能並存）。草稿儲存不跑發布驗證；Preview 時跑，錯誤列在頂部並保留輸入。
 
 ## 驗證／上架費／付款（6 補）
 

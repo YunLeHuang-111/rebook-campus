@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isNccuEmail } from './authConfig';
-import { createNccuAuthService, RESEND_SECONDS, type SupabaseAuthLike } from './nccuAuth';
-import { configureStubAuth, createStubAuthService } from '../stubs/authBilling';
-import { DEMO_PEOPLE, getDemoPeople } from './demoShelf';
+import { RESEND_SECONDS, isVerificationEmail } from './authRules';
+import { createNccuAuthService, type SupabaseAuthLike } from './nccuAuth';
+import { configureStubAuth, createStubAuthService } from './mockAuth';
+import { DEMO_PEOPLE, getDemoPeople } from '../app/demoShelf';
 
 afterEach(() => { localStorage.clear(); vi.restoreAllMocks(); });
 
@@ -41,12 +41,12 @@ function setup(opts?: { rejectSignup?: boolean }) {
 
 describe('NCCU email verification (Supabase OTP)', () => {
   it('accepts only @g.nccu.edu.tw (NCCU Google email)', () => {
-    expect(isNccuEmail('111306001@g.nccu.edu.tw')).toBe(true);
-    expect(isNccuEmail(' 111306001@G.NCCU.EDU.TW ')).toBe(true);
-    expect(isNccuEmail('111306001@nccu.edu.tw')).toBe(false);
-    expect(isNccuEmail('someone@gmail.com')).toBe(false);
-    expect(isNccuEmail('x@mail.nccu.edu.tw')).toBe(false);
-    expect(isNccuEmail('x@g.nccu.edu.tw.evil.com')).toBe(false);
+    expect(isVerificationEmail('111306001@g.nccu.edu.tw')).toBe(true);
+    expect(isVerificationEmail(' 111306001@G.NCCU.EDU.TW ')).toBe(true);
+    expect(isVerificationEmail('111306001@nccu.edu.tw')).toBe(false);
+    expect(isVerificationEmail('someone@gmail.com')).toBe(false);
+    expect(isVerificationEmail('x@mail.nccu.edu.tw')).toBe(false);
+    expect(isVerificationEmail('x@g.nccu.edu.tw.evil.com')).toBe(false);
   });
 
   it('rejects non-NCCU email (and the old @nccu.edu.tw) without sending anything', async () => {

@@ -2,7 +2,7 @@
  * Service composition — 4 號維護。依 docs/engineering/ARCHITECTURE.md「在 App 組合服務」。
  *
  * - catalog、chat：5 號正式服務（services/catalog.ts、chat.ts）。
- * - auth：有設定 Supabase（app/.env.local）→ 政大信箱驗證（app/nccuAuth.ts）；否則課堂模擬（stubs/authBilling.ts）。
+ * - auth：6 號 services/auth.ts。有設定 Supabase（app/.env.local）→ 政大信箱驗證（services/nccuAuth.ts）；否則課堂模擬（services/mockAuth.ts）。
  *   示範身分兩種模式都可切換。
  * - billing：本機模擬付款服務（services/billing.ts）；沒有串接付款供應商。
  * catalog 與 billing 互相需要對方，用 late-binding 避免循環依賴。
@@ -11,13 +11,11 @@ import type { Services } from '../contracts';
 import { createCatalogService } from '../services/catalog';
 import { createChatService } from '../services/chat';
 import { createBillingService } from '../services/billing';
-import { configureStubAuth, createStubAuthService, findUser, resetStubAuth, signOutStub } from '../stubs/authBilling';
-import { ok } from '../contracts';
+import { configureStubAuth, createAuthService, findUser, nccuNameOf, resetStubAuth, signOutStub, type NccuAuthService } from '../services/auth';
+import { err, isVerified, ok } from '../contracts';
+import { AUTH_MODE } from './authConfig';
 import { getDemoPeople, getSeedConversations, getSeedListings, getSeedMessages } from './demoShelf';
 import { setDisplayNameResolver } from '../ui/people';
-import { createClient } from '@supabase/supabase-js';
-import { AUTH_MODE, SUPABASE_ANON_KEY, SUPABASE_URL } from './authConfig';
-import { createNccuAuthService, nccuNameOf, type NccuAuthService } from './nccuAuth';
 
 /** 政大信箱真實驗證的服務（AUTH_MODE === 'nccu' 時才有） */
 let nccuAuth: NccuAuthService | null = null;
@@ -38,11 +36,8 @@ let resetters: ResetFn[] = [];
 export function createServices(): Services {
   // 範例人物（Figma：Wayne／Princess／Doris／Alex），沿用 5 號使用者 ID
   configureStubAuth({ seedUsers: getDemoPeople });
-  const demoAuth = createStubAuthService();
-  nccuAuth = AUTH_MODE === 'nccu'
-    ? createNccuAuthService(createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, storageKey: 'rebook.nccu.session' } }).auth, demoAuth)
-    : null;
-  const auth = nccuAuth ?? demoAuth;
+  const { auth, nccu } = createAuthService();
+  nccuAuth = nccu;
   // eslint-disable-next-line prefer-const
   let billing: Services['billing'];
   const catalog = createCatalogService(
@@ -52,6 +47,18 @@ export function createServices(): Services {
     },
     { seedListings: getSeedListings },
   );
+  // QA-003：真實驗證模式下，未驗證身分不能存草稿（Supabase 帳號是新 ID，草稿會留在示範訪客身上）。
+  // 頁面另有 RequireSignIn 給清楚畫面；這裡確保繞過頁面也一樣。
+  if (AUTH_MODE === 'nccu') {
+    const saveDraft = catalog.saveDraft;
+    catalog.saveDraft = async (input, expectedRevision) => {
+      const me = await auth.getCurrentUser();
+      if (me.ok && (!me.data || !isVerified(me.data.verificationStatus))) {
+        return err('UNVERIFIED', 'Sign in with your NCCU Google email before saving a draft, so it stays with your account.');
+      }
+      return saveDraft(input, expectedRevision);
+    };
+  }
   billing = createBillingService({
     getCurrentUser: auth.getCurrentUser,
     getDraft: catalog.getListing,

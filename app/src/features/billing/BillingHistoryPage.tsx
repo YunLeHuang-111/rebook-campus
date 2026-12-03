@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { paths, type FeeOrder, type Listing, type BillingHistoryPageProps } from '../../contracts';
-import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, formatTwd } from '../../ui';
+import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, formatShortId, formatTwd } from '../../ui';
 
 type Row = { order: FeeOrder; listing: Listing | null };
 type Load = { state: 'loading' } | { state: 'error'; message: string; code: string } | { state: 'done'; rows: Row[] };
@@ -42,7 +42,7 @@ export function BillingHistoryPage({ services, navigate }: BillingHistoryPagePro
               <Card tone="field">
                 <div className="bill-order__top"><Badge tone={STATUS[order.status].tone}>{STATUS[order.status].label}</Badge><time dateTime={order.createdAt}>{new Date(order.createdAt).toLocaleDateString()}</time></div>
                 <h2 className="bill-book">{listing?.title ?? 'Listing unavailable'}</h2>
-                <p className="bill-muted">{formatTwd(order.amountTwd)} · {order.currency} · {order.id}</p>
+                <p className="bill-muted">{formatTwd(order.amountTwd)} · {order.currency} · Order <span title={order.id}>{formatShortId(order.id)}</span></p>
                 <Button variant="secondary" fullWidth onClick={() => navigate(paths.paymentResult(order.id))}>View payment result</Button>
               </Card>
             </li>

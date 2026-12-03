@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { paths, type FeeOrder, type Listing, type PaymentOutcome, type CheckoutPageProps } from '../../contracts';
-import { Button, Card, ErrorState, LoadingState, MockNotice, PageHeader, formatTwd } from '../../ui';
+import { Button, Card, ErrorState, LoadingState, MockNotice, PageHeader, formatShortId, formatTwd } from '../../ui';
 
 type Load = { state: 'loading' } | { state: 'error'; message: string; code: string } | { state: 'done'; order: FeeOrder; listing: Listing };
 const OUTCOMES: { outcome: PaymentOutcome; label: string; variant: 'primary' | 'secondary' }[] = [
@@ -33,6 +33,7 @@ export function CheckoutPage({ services, navigate, orderId }: CheckoutPageProps)
     flight.current = true; setBusy(true); setError(undefined);
     const result = await services.billing.simulatePayment(orderId, outcome);
     if (!result.ok) {
+      if (result.error.code === 'UNVERIFIED') navigate(paths.verify(paths.checkout(orderId)));
       flight.current = false; setBusy(false); setError(`${result.error.message} (${result.error.code})`); return;
     }
     if (result.data.status === 'succeeded') await services.catalog.publishPaidDraft(result.data.draftId, result.data.id);
@@ -52,21 +53,21 @@ export function CheckoutPage({ services, navigate, orderId }: CheckoutPageProps)
       <h1 className="bill-title">Review your order</h1>
       <Card tone="field">
         <p className="bill-label">Book listing</p><h2 className="bill-book">{listing.title}</h2>
-        <p className="bill-muted">Order {order.id}</p>
+        <p className="bill-muted">Order <span title={order.id}>{formatShortId(order.id)}</span></p>
         <div className="bill-total"><span>Listing fee · TWD</span><strong>{formatTwd(order.amountTwd)}</strong></div>
       </Card>
       <MockNotice title="Classroom payment simulation"><p>Choose a test result below. This does not collect payment details or charge money.</p></MockNotice>
       {error && <p className="bill-error" role="alert">{error}</p>}
-      {staleDraft ? (
+      {alreadyPaid ? (
+        <>
+          <p className="bill-paid" role="status">This order is already paid.</p>
+          <Button fullWidth onClick={() => navigate(paths.paymentResult(order.id))}>Continue to publication status</Button>
+        </>
+      ) : staleDraft ? (
         <>
           <p className="bill-error" role="alert">This order is for revision {order.revision}, but the draft is now revision {listing.revision}. No payment was taken. Review the latest draft and start a new fee order.</p>
           <Button fullWidth onClick={() => navigate(paths.editDraft(order.draftId))}>Review latest draft</Button>
           <Button fullWidth variant="secondary" onClick={() => navigate(paths.billing())}>Billing history</Button>
-        </>
-      ) : alreadyPaid ? (
-        <>
-          <p className="bill-paid" role="status">This order is already paid. You won’t be charged again.</p>
-          <Button fullWidth onClick={() => navigate(paths.paymentResult(order.id))}>Continue to publication status</Button>
         </>
       ) : order.status !== 'pending' && order.status !== 'processing' ? (
         <>

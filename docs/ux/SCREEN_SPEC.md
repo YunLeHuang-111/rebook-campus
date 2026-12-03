@@ -77,7 +77,9 @@ BookTile：直式卡片，[燈號 rail｜書封] 在上，書名（兩行）、�
 
 ## 4 號設計原型（5 號路由暫用）
 
-使用者決定：聊天室、個人頁、販售頁由 4 號先做**設計原型**（app/src/prototypes/），每頁頂部標示「Design prototype by role 4」；5 號仍負責正式頁，可直接沿用或重寫。App 暫把 5 號路由接到原型，5 號合併後改接 features/seller、features/chat。
+> 2026-12-03：5、6 號正式頁已合併並接上路由（features/seller、chat、auth、billing），原型檔已刪除；下表保留為設計規格，元件名改看各 feature 的 `*Page`。共用樣式在 app/src/styles/pages.css。
+
+使用者決定：聊天室、個人頁、販售頁由 4 號先做**設計原型**，每頁頂部標示「Design prototype by role 4」；5 號負責正式頁並沿用原型。
 
 | 路由 | 原型 | Figma | 重點 |
 | --- | --- | --- | --- |

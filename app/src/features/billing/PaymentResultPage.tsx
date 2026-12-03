@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { paths, type FeeOrder, type Listing, type PaymentResultPageProps } from '../../contracts';
-import { Badge, Button, Card, EmptyState, ErrorState, Icon, LoadingState, PageHeader, formatTwd } from '../../ui';
+import { Badge, Button, Card, EmptyState, ErrorState, Icon, LoadingState, MockNotice, PageHeader, formatShortId, formatTwd } from '../../ui';
 
 type Load = { state: 'loading' } | { state: 'error'; message: string; code: string } | { state: 'done'; order: FeeOrder; listing: Listing };
 
@@ -42,10 +42,11 @@ export function PaymentResultPage({ services, navigate, orderId }: PaymentResult
   if (order.status === 'succeeded' && published) return (
     <div className="bill-page bill-result">
       <PageHeader title="Payment result" onBack={() => navigate(paths.billing())} />
+      <MockNotice title="Classroom payment simulation"><p>All amounts shown are simulated.</p></MockNotice>
       <span className="bill-result__icon"><Icon name="check" size={34} /></span>
       <h1 className="bill-title">Listing published</h1>
       <p className="bill-lead">Payment succeeded and your book is now visible.</p>
-      <Card tone="field"><h2 className="bill-book">{listing.title}</h2><p className="bill-muted">{formatTwd(order.amountTwd)} · Order {order.id}</p></Card>
+      <Card tone="field"><h2 className="bill-book">{listing.title}</h2><p className="bill-muted">{formatTwd(order.amountTwd)} · Order <span title={order.id}>{formatShortId(order.id)}</span></p></Card>
       <Button fullWidth onClick={() => navigate(paths.listingSuccess(listing.id))}>View published listing</Button>
       <Button fullWidth variant="secondary" onClick={() => navigate(paths.billing())}>Billing history</Button>
     </div>
@@ -54,10 +55,11 @@ export function PaymentResultPage({ services, navigate, orderId }: PaymentResult
   if (order.status === 'succeeded' && !published && !revisionChanged && listing.publicationStatus === 'pendingPayment') return (
     <div className="bill-page bill-result">
       <PageHeader title="Payment result" onBack={() => navigate(paths.billing())} />
+      <MockNotice title="Classroom payment simulation"><p>All amounts shown are simulated.</p></MockNotice>
       <Badge tone="warning">Paid · publication pending</Badge>
       <h1 className="bill-title">Payment succeeded</h1>
       <p className="bill-lead">Your payment is recorded, but the listing has not been published yet. Retry publishing below; this will not create another payment.</p>
-      <Card tone="field"><h2 className="bill-book">{listing.title}</h2><p className="bill-muted">{formatTwd(order.amountTwd)} · Order {order.id}</p></Card>
+      <Card tone="field"><h2 className="bill-book">{listing.title}</h2><p className="bill-muted">{formatTwd(order.amountTwd)} · Order <span title={order.id}>{formatShortId(order.id)}</span></p></Card>
       {error && <p className="bill-error" role="alert">{error}</p>}
       <Button fullWidth loading={busy} onClick={() => void retryPublish()}>Retry publication</Button>
       <Button fullWidth variant="secondary" onClick={() => navigate(paths.billing())}>Billing history</Button>
@@ -67,10 +69,11 @@ export function PaymentResultPage({ services, navigate, orderId }: PaymentResult
   if (order.status === 'succeeded' && !published) return (
     <div className="bill-page bill-result">
       <PageHeader title="Payment result" onBack={() => navigate(paths.billing())} />
+      <MockNotice title="Classroom payment simulation"><p>All amounts shown are simulated.</p></MockNotice>
       <Badge tone="warning">Payment recorded · draft conflict</Badge>
       <h1 className="bill-title">Do not pay again</h1>
       <p className="bill-lead">This order paid for revision {order.revision}, but the draft is now revision {listing.revision} ({listing.publicationStatus}). The older order cannot publish the changed draft.</p>
-      <Card tone="field"><h2 className="bill-book">{listing.title}</h2><p className="bill-muted">Paid {formatTwd(order.amountTwd)} · Order {order.id}</p></Card>
+      <Card tone="field"><h2 className="bill-book">{listing.title}</h2><p className="bill-muted">Paid {formatTwd(order.amountTwd)} · Order <span title={order.id}>{formatShortId(order.id)}</span></p></Card>
       <Button fullWidth onClick={() => navigate(paths.profile())}>Go to my profile</Button>
       <Button fullWidth variant="secondary" onClick={() => navigate(paths.billing())}>Billing history</Button>
     </div>
@@ -81,8 +84,9 @@ export function PaymentResultPage({ services, navigate, orderId }: PaymentResult
   return (
     <div className="bill-page bill-result">
       <PageHeader title="Payment result" onBack={() => navigate(paths.billing())} />
+      <MockNotice title="Classroom payment simulation"><p>All amounts shown are simulated.</p></MockNotice>
       <EmptyState icon={failed ? 'alert' : 'info'} title={failed ? 'Payment failed' : cancelled ? 'Payment cancelled' : order.status === 'pending' ? 'Payment not started' : 'Payment is processing'} description={failed ? 'Your book was not published. You can return to the fee page and try again.' : cancelled ? 'No payment was made and your book is still a draft.' : order.status === 'pending' ? 'This order is waiting for you to continue checkout.' : 'Check billing history again shortly.'} />
-      <Card tone="field"><h2 className="bill-book">{listing.title}</h2><p className="bill-muted">{formatTwd(order.amountTwd)} · Order {order.id}</p></Card>
+      <Card tone="field"><h2 className="bill-book">{listing.title}</h2><p className="bill-muted">{formatTwd(order.amountTwd)} · Order <span title={order.id}>{formatShortId(order.id)}</span></p></Card>
       {order.status === 'pending' && <Button fullWidth onClick={() => navigate(paths.checkout(order.id))}>Continue checkout</Button>}
       {(failed || cancelled) && <Button fullWidth onClick={() => navigate(paths.sellerFees(order.draftId))}>Return to listing fee</Button>}
       <Button fullWidth variant="secondary" onClick={() => navigate(paths.billing())}>Billing history</Button>

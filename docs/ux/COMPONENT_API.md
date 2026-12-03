@@ -21,9 +21,9 @@
 | `ListingCard` | listing*, href*, navigate*, matchedUse, mismatch, footer, as `'li'｜'div'` | 共用商品卡：[燈號 rail｜書封｜資訊]；footer 放在連結外（例如個人頁狀態按鈕） |
 | `CourseUseLine` | use*, variant `'compact'｜'full'`, matched | 老師用書紀錄；來源只寫 Seller-reported／Demo data |
 | `ChapterConditionList` | listing*（chapterConditions、totalChapters、chapterDisclosure） | 逐章書況；缺章顯示 Unknown |
-| `Icon` | name*, size, color, strokeWidth, label | 路徑取自 build_design.py |
+| `Icon` | name*, size, color, strokeWidth, label | 路徑取自 build_design.py；另加 MVP 用的 close／pause／alert／info／question／pencil（個人頁 Edit profile），同 1.7 線寬 |
 
-輔助：`DEPARTMENT_OPTIONS`、`departmentLabel(code)`；`buildChapterRows`、`conditionSummary`、`DISCLOSURE_META`；`formatTwd(n)` → `NT$ 1,000`；`formatAcademicTerm(115,'first')` → `AY 115 · 1st semester (115-1)`；`SEMESTER_LABEL`；`VERIFICATION_LABEL.demoVerified` → `Demo verified · 示範驗證完成`；`TRADE_STATUS_META[status]` 的 label／zh／description。
+輔助：`DEPARTMENT_OPTIONS`、`departmentLabel(code)`；`buildChapterRows`、`conditionSummary`、`DISCLOSURE_META`；`formatTwd(n)` → `NT$ 1,000`；`formatShortId(id)` → `#920E94A5`（訂單等長 ID 的短顯示，完整 ID 放 title）；`formatAcademicTerm(115,'first')` → `AY 115 · 1st semester (115-1)`；`SEMESTER_LABEL`；`VERIFICATION_LABEL.demoVerified` → `Demo verified · 示範驗證完成`；`TRADE_STATUS_META[status]` 的 label／zh／description。
 
 ## 給 5／6 的使用規則
 
@@ -31,4 +31,6 @@
 - 聊天頁（/messages/:id）、驗證頁、checkout：App 已隱藏底部導覽，固定在底部的輸入列／按鈕請自行放 `position: sticky; bottom: 0`。
 - 交易狀態只用 `TradeStatusIndicator`；不要用紅黃綠表示書況或錯誤。
 - 錯誤文字用 `TextField`／`SelectField` 的 `error`；全頁錯誤用 `ErrorState`。
+- 焦點：按鈕／連結用全站 `:focus-visible` 外框；欄位用 `.rb-field__control:focus-within` 的 2px 棕色框。自訂輸入元件請沿用，不要只改邊框顏色。
+- 5、6 號頁面的共用版面 class（`proto-*`、`onb-*`）在 `src/styles/pages.css`，由 main.tsx 全站載入，不要在 feature 裡再 import。
 - 語系：介面英文（沿用 Figma），老師／課程顯示原文中文；狀態與驗證徽章附中文。

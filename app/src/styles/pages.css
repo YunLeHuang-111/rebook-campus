@@ -1,4 +1,4 @@
-/* 4號設計原型（sell／profile／messages／chat）。Tokens only. */
+/* 5／6 號頁面共用版面（原 4 號設計原型 proto-* class；頁面轉正後移到這裡，由 main.tsx 全站載入）。Tokens only. */
 .proto-page { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 .proto-banner {
   display: flex; align-items: center; gap: 6px; margin: 0;
@@ -33,7 +33,7 @@
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 96px;
   background: var(--color-field); border-radius: var(--radius-button); cursor: pointer; text-align: center; border: 1px dashed transparent;
 }
-.proto-photos__add:focus-within { border-color: var(--color-brand); }
+.proto-photos__add:focus-within { border-color: var(--color-brand); box-shadow: 0 0 0 1px var(--color-brand); }
 .proto-photos__add strong { font-size: var(--fs-body); color: var(--color-accent-text); font-weight: var(--fw-medium); }
 .proto-textarea { display: flex; flex-direction: column; gap: 6px; }
 .proto-textarea label { font-size: var(--fs-body-sm); font-weight: var(--fw-medium); color: var(--color-muted-text); }
@@ -41,7 +41,7 @@
   min-height: 64px; padding: 12px var(--space-4); resize: vertical; border: 1px solid transparent; border-radius: var(--radius-button);
   background: var(--color-field); font-size: var(--fs-md); color: var(--color-ink); line-height: 1.4;
 }
-.proto-textarea textarea:focus { outline: none; border-color: var(--color-brand); }
+.proto-textarea textarea:focus { outline: none; border-color: var(--color-brand); box-shadow: 0 0 0 1px var(--color-brand); }
 .proto-textarea textarea[aria-invalid="true"] { border-color: var(--color-danger); background: var(--color-danger-soft); }
 .proto-block { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-field); }
 .proto-block__head { display: flex; justify-content: space-between; align-items: center; }
@@ -128,7 +128,7 @@
   flex: 1; min-height: 40px; max-height: 120px; padding: 10px 14px; resize: none; border: 1px solid transparent;
   border-radius: 20px; background: var(--color-field); font-size: var(--fs-body); color: var(--color-ink); line-height: 1.35;
 }
-.proto-composer textarea:focus { outline: none; border-color: var(--color-brand); }
+.proto-composer textarea:focus { outline: none; border-color: var(--color-brand); box-shadow: 0 0 0 1px var(--color-brand); }
 .proto-composer__meta { display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--fs-xs); color: var(--color-muted-text); }
 .proto-send { display: inline-flex; align-items: center; justify-content: center; width: var(--touch-target); height: var(--touch-target); border: 0; border-radius: 50%; background: transparent; cursor: pointer; flex-shrink: 0; }
 .proto-send:disabled { opacity: .4; cursor: not-allowed; }
@@ -150,7 +150,7 @@
   text-align: center; font-size: 20px; font-weight: var(--fw-semibold); color: var(--color-ink);
 }
 .onb-code__boxes input::placeholder { color: var(--color-muted); }
-.onb-code__boxes input:focus { outline: none; border-color: var(--color-brand); }
+.onb-code__boxes input:focus { outline: none; border-color: var(--color-brand); box-shadow: 0 0 0 1px var(--color-brand); }
 .onb-code__boxes input[aria-invalid="true"] { border-color: var(--color-danger); background: var(--color-danger-soft); }
 .onb-code:disabled .onb-code__boxes input { opacity: .55; }
 @media (max-width: 380px) { .onb-code__boxes { gap: 6px; } }
