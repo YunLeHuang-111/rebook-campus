@@ -64,7 +64,7 @@ export function ProfilePage({ services, navigate }: PageDeps) {
     return (
       <div className="proto-page">
         <PageHeader title="My profile" variant="large" />
-        <EmptyState title="You’re signed out" description="Sign in with your NCCU email, or pick a demo identity on the home page." actionLabel="Sign in" onAction={() => navigate('/verify?returnTo=%2Fprofile')} />
+        <EmptyState title="You’re signed out" description="Sign in with your NCCU email to see your listings, favorites and messages." actionLabel="Sign in" onAction={() => navigate('/verify?returnTo=%2Fprofile')} />
         <LanguageSetting />
       </div>
     );

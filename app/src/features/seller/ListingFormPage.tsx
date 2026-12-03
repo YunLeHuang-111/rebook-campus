@@ -136,7 +136,7 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
     e.target.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) { setCoverError(t('Choose an image file.')); return; }
-    if (file.size > MAX_COVER_BYTES) { setCoverError(`Image is too large (max ${MAX_COVER_BYTES / 1024} KB in this demo).`); return; }
+    if (file.size > MAX_COVER_BYTES) { setCoverError(t('Image is too large (max {n} KB).', { n: MAX_COVER_BYTES / 1024 })); return; }
     const reader = new FileReader();
     reader.onload = () => { setCoverError(undefined); set('coverUrl', String(reader.result)); };
     reader.onerror = () => setCoverError(t('Could not read this image.'));

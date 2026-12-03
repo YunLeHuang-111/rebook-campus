@@ -39,7 +39,16 @@ export function ChatPage({ services, navigate, conversationId }: ChatPageProps) 
     return () => { alive = false; };
   }, [services, conversationId, reloadKey]);
 
-  useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [load]);
+  // 有新訊息才捲到最下面（自動更新時不打斷正在往上看的人）
+  const shownCount = load.state === 'done' ? load.messages.length : -1;
+  useEffect(() => { if (shownCount >= 0) endRef.current?.scrollIntoView({ block: 'end' }); }, [shownCount]);
+  // 對方的新訊息：每 5 秒、或其他分頁寫入資料時重新讀取（不顯示載入中）
+  useEffect(() => {
+    const again = () => setReloadKey((n) => n + 1);
+    const timer = setInterval(again, 5000);
+    window.addEventListener('storage', again);
+    return () => { clearInterval(timer); window.removeEventListener('storage', again); };
+  }, []);
   // 打開對話就算讀完（含之後自己送出的訊息）
   useEffect(() => {
     if (load.state !== 'done' || !load.me || load.messages.length === 0) return;
@@ -153,10 +162,6 @@ export function ChatPage({ services, navigate, conversationId }: ChatPageProps) 
           </>
         )}
       </form>
-      <p className="proto-hint">
-        {t('Same-browser demo: switch demo identity on Home to reply as the other person, then')}{' '}
-        <button type="button" className="rb-button rb-button--text" onClick={() => setReloadKey((n) => n + 1)} style={{ display: 'inline', minHeight: 0, padding: 0 }}>{t('refresh')}</button>{t('.')}
-      </p>
     </div>
   );
 }

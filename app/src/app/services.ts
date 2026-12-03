@@ -27,7 +27,7 @@ export function getNccuAuth(): NccuAuthService | null {
 export const SERVICE_MODE: 'partial-stub' | 'live' = 'partial-stub';
 
 /** 改示範資料內容時 +1 */
-const SEED_VERSION = 'figma-examples-1';
+const SEED_VERSION = 'demo-ready-2';
 const SEED_VERSION_KEY = 'rebook.stub4.seedVersion';
 
 type ResetFn = () => Promise<unknown>;

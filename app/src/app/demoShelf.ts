@@ -42,10 +42,19 @@ export const DEMO_TEACHER_B = '歐陽示範長名老師（虛構）';
 const COURSE_ECON = '經濟學';
 const COURSE_ACC = '中級會計學（一）';
 const T0 = '2026-11-20T09:00:00.000Z';
-const DEMO_NOTE = 'Demo data — not an official NCCU book list.';
 const T_WANG = '王示範（虛構）';
 const T_CHEN = '陳範例（虛構）';
 const T_CHANG = '張虛擬（虛構）';
+const T_LEE = '李範例（虛構）';
+const T_HUANG = '黃示範（虛構）';
+
+/** 書籍描述（看起來像一般賣家會寫的話，輪流使用） */
+const DESCRIPTIONS = [
+  'Bought for class; kept in good shape. Happy to meet on campus.',
+  'Used for one semester. Spine is fine, no missing pages.',
+  'Clean copy, a few pencil marks. Ask me about any chapter.',
+  'Great for exam prep. Selling because I finished the course.',
+];
 
 function ch(n: number, title: string, over: Partial<ChapterCondition> = {}): ChapterCondition {
   return { chapterNumber: n, chapterTitle: title, highlighting: 'none', exercises: 'blank', notes: 'none', noteText: '', photoUrls: [], ...over };
@@ -79,8 +88,8 @@ function demo(
   const t = `2026-11-${String(10 + (seq % 18)).padStart(2, '0')}T08:00:00.000Z`;
   return base({
     id, sellerId, title, author, edition, priceTwd,
-    description: 'Demo listing for browsing by department.',
-    courseUses: [{ id: `cu-demo-${seq}`, department, teacherName, courseName, academicYear, semester, edition, sourceType: 'demo', sourceNote: DEMO_NOTE }],
+    description: DESCRIPTIONS[seq % DESCRIPTIONS.length],
+    courseUses: [{ id: `cu-demo-${seq}`, department, teacherName, courseName, academicYear, semester, edition, sourceType: 'sellerReported', sourceNote: '' }],
     createdAt: t, updatedAt: t,
     ...over,
   });
@@ -88,7 +97,7 @@ function demo(
 
 const { wayne: _wayne, princess, doris, alex } = DEMO_PEOPLE;
 
-/** 依科系陳列用的示範商品（全部 sourceType: demo）。 */
+/** 依科系陳列用的示範商品（顯示為賣家填報，畫面與實際使用相同；老師一律虛構）。 */
 export const DEMO_SHELF_LISTINGS: readonly Listing[] = [
   demo('demo-econ-micro', alex, 'Intermediate Microeconomics', 'Hal R. Varian', '9th edition', 750, 'econ', '個體經濟學', T_WANG, 114, 'second'),
   demo('demo-econ-macro', princess, 'Macroeconomics', 'N. Gregory Mankiw', '10th edition', 680, 'econ', '總體經濟學', T_WANG, 115, 'first', { tradeStatus: 'reserved' }),
@@ -113,11 +122,79 @@ export const DEMO_SHELF_LISTINGS: readonly Listing[] = [
   demo('demo-fin-corp', princess, 'Corporate Finance', 'Berk & DeMarzo', '5th edition', 980, 'fin', '財務管理（賣家填報）', '', 115, 'first'),
 ];
 
+/** 章節範本：依序填，over 指定第幾章的書況 */
+function chapters(titles: string[], over: Record<number, Partial<ChapterCondition>> = {}): ChapterCondition[] {
+  return titles.map((t, i) => ch(i + 1, t, over[i + 1]));
+}
+
+/** 2026-12-03 新增：更多科系的書，多數附章節書況（4 號） */
+export const MORE_LISTINGS: readonly Listing[] = [
+  demo('more-ba-mgmt', doris, 'Management', 'Stephen P. Robbins, Mary Coulter', '15th edition', 720, 'ba', '管理學', T_LEE, 115, 'first', {
+    chapterDisclosure: 'complete', totalChapters: 8,
+    chapterConditions: chapters(['Managers and You in the Workplace', 'Making Decisions', 'Influence of the External Environment', 'Managing Diversity', 'Managing Social Responsibility and Ethics', 'Managing Change and Disruptive Innovation', 'Foundations of Planning', 'Managing Strategy'], {
+      2: { highlighting: 'some', noteText: 'Decision models highlighted in yellow.' },
+      5: { notes: 'some', noteText: 'Short notes from the ethics case discussion.' },
+    }),
+  }),
+  demo('more-ba-mkt', alex, 'Principles of Marketing', 'Philip Kotler, Gary Armstrong', '18th edition', 850, 'ba', '行銷管理', T_HUANG, 115, 'second', {
+    chapterDisclosure: 'partial', totalChapters: 16,
+    chapterConditions: chapters(['Creating Customer Value', 'Company and Marketing Strategy', 'Analyzing the Marketing Environment', 'Managing Marketing Information'], {
+      3: { highlighting: 'heavy', noteText: 'Most of this chapter is highlighted — it was on the midterm.' },
+      4: { exercises: 'partial' },
+    }),
+  }),
+  demo('more-ib-intl', princess, 'International Business', 'Charles W. L. Hill', '13th edition', 780, 'ib', '國際企業管理', T_LEE, 114, 'second'),
+  demo('more-money-fmi', alex, 'Financial Markets and Institutions', 'Frederic S. Mishkin, Stanley G. Eakins', '9th edition', 900, 'money', '貨幣銀行學', T_HUANG, 115, 'first', {
+    tradeStatus: 'reserved', chapterDisclosure: 'complete', totalChapters: 6,
+    chapterConditions: chapters(['Why Study Financial Markets and Institutions?', 'Overview of the Financial System', 'What Do Interest Rates Mean?', 'Why Do Interest Rates Change?', 'How Do Risk and Term Structure Affect Interest Rates?', 'Are Financial Markets Efficient?'], {
+      2: { exercises: 'partial', noteText: 'Half of the end-of-chapter questions answered.' },
+      4: { exercises: 'completed', notes: 'some', noteText: 'All problems answered in pencil, with short notes.' },
+    }),
+  }),
+  demo('more-fin-inv', doris, 'Investments', 'Zvi Bodie, Alex Kane, Alan J. Marcus', '12th edition', 1100, 'fin', '投資學', T_CHANG, 115, 'second', {
+    chapterDisclosure: 'partial', totalChapters: 28,
+    chapterConditions: chapters(['Investments: Background and Issues', 'Asset Classes and Financial Instruments', 'How Securities Are Traded'], {
+      1: { highlighting: 'some' },
+    }),
+  }),
+  demo('more-cs-algo', princess, 'Introduction to Algorithms', 'Cormen, Leiserson, Rivest, Stein', '4th edition', 1300, 'cs', '演算法', T_HUANG, 115, 'first', {
+    chapterDisclosure: 'complete', totalChapters: 8,
+    chapterConditions: chapters(['The Role of Algorithms in Computing', 'Getting Started', 'Characterizing Running Times', 'Divide-and-Conquer', 'Probabilistic Analysis and Randomized Algorithms', 'Heapsort', 'Quicksort', 'Sorting in Linear Time'], {
+      2: { exercises: 'partial', noteText: 'Insertion sort exercises worked out.' },
+      4: { notes: 'heavy', noteText: 'Lots of notes on the master theorem.' },
+      6: { highlighting: 'some' },
+    }),
+  }),
+  demo('more-cs-os', alex, 'Operating System Concepts', 'Silberschatz, Galvin, Gagne', '10th edition', 750, 'cs', '作業系統', '', 114, 'second', {
+    tradeStatus: 'sold', chapterDisclosure: 'partial', totalChapters: 21,
+    chapterConditions: chapters(['Introduction', 'Operating-System Structures', 'Processes'], { 3: { highlighting: 'some' } }),
+  }),
+  demo('more-english-lit', doris, 'The Norton Introduction to Literature', 'Kelly J. Mays', '14th edition', 650, 'english', '英國文學概論', T_LEE, 115, 'first'),
+  demo('more-law-civil', princess, '民法總則', '王澤鑑', '2022 年版', 550, 'law', '民法總則', T_CHEN, 115, 'first', {
+    description: '上學期修課用，書況良好，前幾章有劃重點。可以約在學校面交。',
+    chapterDisclosure: 'complete', totalChapters: 6,
+    chapterConditions: chapters(['緒論', '權利主體：自然人', '權利主體：法人', '權利客體', '法律行為', '代理'], {
+      1: { highlighting: 'heavy', noteText: '重點用螢光筆標記。' },
+      3: { notes: 'heavy', noteText: '頁邊有上課補充的條文整理。' },
+      5: { exercises: 'partial' },
+    }),
+  }),
+  demo('more-ps-intro', alex, 'Political Science: An Introduction', 'Michael G. Roskin', '14th edition', 500, 'ps', '政治學', T_WANG, 114, 'first'),
+  demo('more-journalism-theory', doris, 'McQuail’s Media and Mass Communication Theory', 'Denis McQuail, Mark Deuze', '7th edition', 600, 'journalism', '傳播理論', T_HUANG, 115, 'second', {
+    chapterDisclosure: 'partial', totalChapters: 19,
+    chapterConditions: chapters(['Introduction to the Book', 'The Rise of Mass Media'], { 2: { notes: 'some', noteText: 'A few notes in the margins.' } }),
+  }),
+  demo('more-soc-intro', princess, 'Sociology', 'Anthony Giddens, Philip W. Sutton', '9th edition', 700, 'sociology', '社會學', '', 115, 'first', {
+    tradeStatus: 'reserved', chapterDisclosure: 'complete', totalChapters: 5,
+    chapterConditions: chapters(['What Is Sociology?', 'Asking and Answering Sociological Questions', 'Theories and Perspectives', 'Globalization and Social Change', 'The Environment']),
+  }),
+];
+
 /** Figma 範例商品＋測試情境商品 */
 export const DEMO_LISTINGS: readonly Listing[] = [
   base({
     id: 'stub-econ-8-doris', sellerId: doris,
-    title: 'Foundation of Economics', author: 'Demo Author', edition: '8th edition', priceTwd: 1000,
+    title: 'Foundation of Economics', author: 'Robin Bade, Michael Parkin', edition: '8th edition', priceTwd: 1000,
     description: 'Clean study copy. Highlights in chapter 3, solved exercises in chapter 5, margin notes in chapter 8.',
     courseUses: [
       { id: 'cu-1', teacherName: DEMO_TEACHER_A, department: 'econ', courseName: COURSE_ECON, academicYear: 115, semester: 'first', edition: '8th edition', sourceType: 'sellerReported', sourceNote: 'Seller says this edition was listed on the course syllabus.' },
@@ -133,7 +210,7 @@ export const DEMO_LISTINGS: readonly Listing[] = [
   }),
   base({
     id: 'stub-econ-8-alex', sellerId: alex,
-    title: 'Foundation of Economics', author: 'Demo Author', edition: '8th edition', priceTwd: 980, tradeStatus: 'reserved',
+    title: 'Foundation of Economics', author: 'Robin Bade, Michael Parkin', edition: '8th edition', priceTwd: 980, tradeStatus: 'reserved',
     description: 'Same edition, a bit worn on the cover.',
     courseUses: [
       { id: 'cu-2', teacherName: DEMO_TEACHER_A, department: 'econ', courseName: COURSE_ECON, academicYear: 115, semester: 'first', edition: '8th edition', sourceType: 'sellerReported', sourceNote: '' },
@@ -145,7 +222,7 @@ export const DEMO_LISTINGS: readonly Listing[] = [
   }),
   base({
     id: 'stub-econ-8-trap', sellerId: princess,
-    title: 'Foundation of Economics', author: 'Demo Author', edition: '8th edition', priceTwd: 900,
+    title: 'Foundation of Economics', author: 'Robin Bade, Michael Parkin', edition: '8th edition', priceTwd: 900,
     description: 'Used for two different classes.',
     courseUses: [
       { id: 'cu-4', teacherName: DEMO_TEACHER_A, department: 'econ', courseName: COURSE_ECON, academicYear: 114, semester: 'second', edition: '8th edition', sourceType: 'sellerReported', sourceNote: '' },
@@ -154,14 +231,14 @@ export const DEMO_LISTINGS: readonly Listing[] = [
   }),
   base({
     id: 'stub-econ-9-alex', sellerId: alex,
-    title: 'Foundation of Economics', author: 'Demo Author', edition: '9th edition', priceTwd: 1150,
+    title: 'Foundation of Economics', author: 'Robin Bade, Michael Parkin', edition: '9th edition', priceTwd: 1150,
     courseUses: [
       { id: 'cu-6', teacherName: DEMO_TEACHER_B, department: 'econ', courseName: COURSE_ECON, academicYear: 115, semester: 'second', edition: '9th edition', sourceType: 'sellerReported', sourceNote: '' },
     ],
   }),
   base({
     id: 'stub-acc-4-doris', sellerId: doris,
-    title: 'Financial Accounting with IFRS', author: 'Demo Author', edition: '4th edition', priceTwd: 900, tradeStatus: 'sold',
+    title: 'Financial Accounting with IFRS', author: 'Robin Bade, Michael Parkin', edition: '4th edition', priceTwd: 900, tradeStatus: 'sold',
     description: 'All chapters and practice questions included.',
     courseUses: [
       { id: 'cu-7', teacherName: DEMO_TEACHER_B, department: 'acct', courseName: COURSE_ACC, academicYear: 114, semester: 'first', edition: '4th edition', sourceType: 'sellerReported', sourceNote: '' },
@@ -173,12 +250,13 @@ export const DEMO_LISTINGS: readonly Listing[] = [
   base({
     id: 'stub-calculus-legacy', sellerId: princess,
     title: 'Business Calculus', author: '', edition: '14th edition', priceTwd: 300,
-    description: 'Older demo listing: teacher was not recorded.',
+    description: 'I don’t remember which teacher used it — check your syllabus.',
     courseUses: [
-      { id: 'cu-8', teacherName: '', courseName: 'Calculus (demo)', academicYear: 114, semester: 'second', edition: '14th edition', sourceType: 'demo', sourceNote: 'Legacy demo data; teacher not provided.' },
+      { id: 'cu-8', teacherName: '', courseName: '商用微積分', academicYear: 114, semester: 'second', edition: '14th edition', sourceType: 'sellerReported', sourceNote: '' },
     ],
   }),
   ...DEMO_SHELF_LISTINGS,
+  ...MORE_LISTINGS,
   base({
     id: 'stub-draft-pending', sellerId: doris,
     title: 'Foundation of Economics', edition: '8th edition', priceTwd: 10, publicationStatus: 'pendingPayment',

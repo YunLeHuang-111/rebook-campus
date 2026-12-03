@@ -110,7 +110,7 @@ export function InboxPage({ services, navigate, search = '' }: InboxPageProps) {
           })}
         </ul>
       )}
-      <p className="proto-trust"><Icon name="shield" size={18} /> {t('Chat with verified students · same-browser demo, not real-time.')}</p>
+      <p className="proto-trust"><Icon name="shield" size={18} /> {t('Chat with verified NCCU students.')}</p>
     </div>
   );
 }

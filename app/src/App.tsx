@@ -14,21 +14,21 @@ import { ChatPage, InboxPage, useUnreadTotal } from './features/chat';
 import { BillingHistoryPage, CheckoutPage, PaymentResultPage, SellerFeesPage } from './features/billing';
 import { VerifyEmailPage, VerifyCodePage, VerifyResultPage } from './features/auth';
 import { BottomNav, type NavTab } from './ui';
-import { DemoIdentityPanel } from './app/DemoIdentityPanel';
+import { DemoPage } from './app/DemoPage';
 import { PendingRoutePage } from './app/PendingRoutePage';
 import { RequireSignIn } from './app/RequireSignIn';
 import { matchRoute, safeReturnTo, type MatchedRoute, type RouteName } from './app/routes';
 import { useLocationPath } from './app/useLocation';
-import { SERVICE_MODE } from './app/services';
 import { AUTH_MODE } from './app/authConfig';
-import { listDemoUsers } from './services/auth';
-import { t, useLang } from './i18n';
+import { useLang } from './i18n';
 
 interface RenderArgs {
   deps: PageDeps;
   params: Record<string, string>;
   search: string;
   returnTo?: string;
+  /** 換了示範身分 → 重新掛載頁面 */
+  onIdentityChanged: () => void;
 }
 
 /** 真實驗證模式：刊登前要先登入政大帳號（QA-003）；課堂模擬模式直接顯示 */
@@ -51,6 +51,7 @@ const PAGES: Record<RouteName, ((a: RenderArgs) => ReactNode) | null> = {
   favorites: (a) => <FavoritesPage {...a.deps} />,
   notifications: (a) => <NotificationsPage {...a.deps} />,
   privacy: (a) => <PrivacyPage {...a.deps} />,
+  demo: (a) => <DemoPage auth={a.deps.services.auth} navigate={a.deps.navigate} onChanged={a.onIdentityChanged} />,
   sell: (a) => sellGate(a, '/sell', 'Sell a book', <ListingFormPage {...a.deps} search={a.search} />),
   sellEdit: (a) => sellGate(a, `/sell/${encodeURIComponent(a.params.draftId)}/edit`, 'Edit draft', <ListingFormPage {...a.deps} search={a.search} draftId={a.params.draftId} />),
   sellPreview: (a) => <ListingPreviewPage {...a.deps} draftId={a.params.draftId} />,
@@ -70,7 +71,7 @@ const PAGES: Record<RouteName, ((a: RenderArgs) => ReactNode) | null> = {
 const PAGE_TITLE: Record<RouteName, string> = {
   home: 'Home', search: 'Search', bookDetail: 'Book details', conditionGuide: 'Condition guide',
   browse: 'All Courses', browseCollection: 'Courses', departments: 'Departments', department: 'Department', preferences: 'Preferences',
-  favorites: 'My favorites', notifications: 'Notifications', privacy: 'Privacy notice',
+  favorites: 'My favorites', notifications: 'Notifications', privacy: 'Privacy notice', demo: 'Demo accounts',
   sell: 'Sell a book', sellEdit: 'Edit draft', sellPreview: 'Preview listing', sellSuccess: 'Listing published', profile: 'My profile',
   inbox: 'Messages', chat: 'Chat',
   verifyEmail: 'Verify email', verifyCode: 'Enter code', verifyResult: 'Verification result',
@@ -81,7 +82,7 @@ const PAGE_TITLE: Record<RouteName, string> = {
 const NAV_TAB: Record<RouteName, NavTab | null | 'hidden'> = {
   home: 'home', search: 'search', bookDetail: 'home', conditionGuide: 'home',
   browse: 'home', browseCollection: 'home', departments: 'home', department: 'home', preferences: 'hidden',
-  favorites: 'profile', notifications: 'home', privacy: 'hidden',
+  favorites: 'profile', notifications: 'home', privacy: 'hidden', demo: 'hidden',
   sell: 'sell', sellEdit: 'sell', sellPreview: 'sell', sellSuccess: 'sell', profile: 'profile', inbox: 'chat', chat: 'hidden',
   verifyEmail: 'hidden', verifyCode: 'hidden', verifyResult: 'hidden',
   sellerFees: 'sell', checkout: 'hidden', paymentResult: 'sell', billing: 'profile',
@@ -108,7 +109,7 @@ export function App({ services }: { services: Services }) {
     const render = PAGES[name];
     tab = NAV_TAB[name];
     content = render
-      ? render({ deps, params: route.params, search, returnTo })
+      ? render({ deps, params: route.params, search, returnTo, onIdentityChanged: () => setSessionKey((k) => k + 1) })
       : (
         <PendingRoutePage
           title={PAGE_TITLE[name]} owner={route.def.owner} exportName={route.def.exportName}
@@ -117,18 +118,10 @@ export function App({ services }: { services: Services }) {
       );
   }
 
-  const showDemoPanel = SERVICE_MODE !== 'live' && route?.def.name === 'home';
-
   return (
     <div className="app-frame">
-      {SERVICE_MODE !== 'live' && (
-        <p className="app-stub-banner" role="note">{t(AUTH_MODE === 'nccu' ? 'NCCU email sign-in · demo listings & mock payment' : 'Demo data · sign-in & payment simulation')}</p>
-      )}
       <main className="app-main" key={`${path}#${sessionKey}`}>
         {content}
-        {showDemoPanel && (
-          <DemoIdentityPanel auth={services.auth} users={listDemoUsers()} onChanged={() => setSessionKey((k) => k + 1)} navigate={navigate} />
-        )}
       </main>
       {tab !== 'hidden' && <BottomNav active={tab} navigate={navigate} badges={{ chat: unread }} />}
     </div>

@@ -640,4 +640,10 @@ export const ZH: Record<string, string> = {
   "No notifications yet": "還沒有通知",
   "We’ll let you know when new books are listed or a book you saved is sold.": "有新書上架或你收藏的書售出時，會通知你。",
   "Your campus. Your next chapter.": "你的校園，你的下一章。",
+  "Demo accounts": "示範帳號",
+  "For presentations. Pick an account to use the app as that person in this browser. These accounts are fictional and only exist in this browser.": "展示用。選一個帳號，就能在這個瀏覽器以那個人的身分使用。這些帳號是虛構的，只存在這個瀏覽器。",
+  "Chat with verified NCCU students.": "與已驗證的政大同學聊天。",
+  "Sign in with your NCCU email to see your listings, favorites and messages.": "用政大信箱登入，就能查看你的刊登、收藏和訊息。",
+  "Image is too large (max {n} KB).": "圖片太大（最大 {n} KB）。",
+  "Let interested students contact you through in-app chat": "讓有興趣的同學透過站內聊天聯絡你",
 };

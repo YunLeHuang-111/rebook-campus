@@ -53,12 +53,12 @@ export function SellerFeesPage({ services, navigate, search = '' }: Props) {
         <p className="bill-muted">{t('Revision {n} · draft not visible to other students', { n: load.quote.revision })}</p>
       </Card>
       <Card tone="card">
-        <p className="bill-label">{t('Demo listing fee')}</p><p className="bill-amount">{formatTwd(load.quote.amountTwd)}</p>
+        <p className="bill-label">{t('Listing fee')}</p><p className="bill-amount">{formatTwd(load.quote.amountTwd)}</p>
         <p className="bill-muted">{t('Demo rate, amount to be confirmed')} · {load.quote.pricingVersion}</p>
       </Card>
       <section className="bill-includes">
         <h2>{t('What the fee covers')}</h2>
-        <ul><li>{t('Publish this book to the ReBook catalog')}</li><li>{t('Show teacher, course, edition and chapter condition details')}</li><li>{t('Let interested students contact you through in-app demo chat')}</li></ul>
+        <ul><li>{t('Publish this book to the ReBook catalog')}</li><li>{t('Show teacher, course, edition and chapter condition details')}</li><li>{t('Let interested students contact you through in-app chat')}</li></ul>
       </section>
       <MockNotice title="Mock payment only"><p>{t('The next page has a practice card form. Use a test card — card details are never saved or sent, and no real payment is made.')}</p></MockNotice>
       {error && <p className="bill-error" role="alert">{tr(error)}</p>}
