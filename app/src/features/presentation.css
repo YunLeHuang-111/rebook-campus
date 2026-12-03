@@ -1,0 +1,10 @@
+.feature-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--color-card);
+  color: var(--color-brand);
+  font-weight: var(--fw-bold);
+}

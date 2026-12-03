@@ -2,16 +2,16 @@
  * Service composition — 4 號維護。依 docs/engineering/ARCHITECTURE.md「在 App 組合服務」。
  *
  * - catalog、chat：5 號正式服務（services/catalog.ts、chat.ts）。
- * - auth：有設定 Supabase（app/.env.local）→ 政大信箱真實驗證（app/nccuAuth.ts）；否則課堂模擬（stubs/authBilling.ts）。
+ * - auth：有設定 Supabase（app/.env.local）→ 政大信箱驗證（app/nccuAuth.ts）；否則課堂模擬（stubs/authBilling.ts）。
  *   示範身分兩種模式都可切換。
- * - billing：6 號尚未合併，暫用 4 號 stubs/authBilling.ts。
- *   6 號合併後只改本檔：改 import createAuthService／createBillingService，並把 billing 的 getDraft／publishPaidDraft 接上。
+ * - billing：本機模擬付款服務（services/billing.ts）；沒有串接付款供應商。
  * catalog 與 billing 互相需要對方，用 late-binding 避免循環依賴。
  */
 import type { Services } from '../contracts';
 import { createCatalogService } from '../services/catalog';
 import { createChatService } from '../services/chat';
-import { configureStubAuth, createStubAuthService, createStubBillingService, findUser, resetStubAuth, signOutStub } from '../stubs/authBilling';
+import { createBillingService } from '../services/billing';
+import { configureStubAuth, createStubAuthService, findUser, resetStubAuth, signOutStub } from '../stubs/authBilling';
 import { ok } from '../contracts';
 import { getDemoPeople, getSeedConversations, getSeedListings, getSeedMessages } from './demoShelf';
 import { setDisplayNameResolver } from '../ui/people';
@@ -25,7 +25,7 @@ export function getNccuAuth(): NccuAuthService | null {
   return nccuAuth;
 }
 
-/** auth／billing 仍是 4 號暫代 */
+/** 身分驗證依環境設定切換；付款服務為本機 mock。 */
 export const SERVICE_MODE: 'partial-stub' | 'live' = 'partial-stub';
 
 /** 改示範資料內容時 +1 */
@@ -52,7 +52,11 @@ export function createServices(): Services {
     },
     { seedListings: getSeedListings },
   );
-  billing = createStubBillingService();
+  billing = createBillingService({
+    getCurrentUser: auth.getCurrentUser,
+    getDraft: catalog.getListing,
+    publishPaidDraft: catalog.publishPaidDraft,
+  });
   const chat = createChatService(
     {
       getCurrentUser: auth.getCurrentUser,

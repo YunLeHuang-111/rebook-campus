@@ -1,0 +1,5 @@
+.seller-photo-field { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.seller-photo-thumbs { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.seller-photo-thumbs li { position: relative; width: 64px; height: 64px; }
+.seller-photo-thumbs img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-card); border: 1px solid var(--color-line); }
+.seller-photo-thumbs button { position: absolute; top: -7px; right: -7px; display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 50%; color: white; background: var(--color-danger); cursor: pointer; }

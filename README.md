@@ -21,7 +21,7 @@ cd rebook-campus
 
 ## 現況與啟動
 
-app/ 已有 React＋TypeScript＋Vite shell、共用元件與買家頁（4 號）；目前以 stub 虛構資料運作，5（目錄／刊登／聊天）與 6（驗證／付款）的服務與頁面合併前，對應路由顯示「待完成」。啟動方式見 [app/README.md](app/README.md)：
+app/ 已有 React＋TypeScript＋Vite shell、買家頁、刊登／聊天頁，以及本機模擬上架費流程。目錄與聊天使用瀏覽器本機資料；付款不會連到金流或收取真實款項。驗證頁仍使用示範原型或依環境設定使用政大信箱驗證。啟動方式見 [app/README.md](app/README.md)：
 
 ```sh
 cd app && npm install && npm run dev

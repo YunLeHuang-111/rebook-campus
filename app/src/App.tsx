@@ -2,17 +2,17 @@
  * App shell & routing — 4 號為單一維護者（PARALLEL_CONTRACT）。
  * 讀路由參數後以 props 傳給頁面；導覽一律 navigate(path)。feature 不 import App。
  *
- * ▶ 5／6 合併 feature 後：在 PAGES 表把對應的 null 換成 index.ts 匯出的頁面，例如
- *     import { ListingFormPage, … } from './features/seller';
- *     sell: (p) => <ListingFormPage {...p.deps} />,
+ * Role 5 pages and role 6 billing pages are feature-routed; verification still uses its design prototype.
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import type { PageDeps, Services } from './contracts';
 import {
   BookDetailPage, BrowsePage, ConditionGuidePage, DepartmentPage, DepartmentsPage, HomePage, PreferencesPage, SearchPage, loadPreferences,
 } from './features/buyer';
+import { ListingFormPage, ListingPreviewPage, ListingSuccessPage, ProfilePage } from './features/seller';
+import { ChatPage, InboxPage } from './features/chat';
+import { BillingHistoryPage, CheckoutPage, PaymentResultPage, SellerFeesPage } from './features/billing';
 import {
-  ChatPrototype, InboxPrototype, ListingFormPrototype, ListingPreviewPrototype, ListingSuccessPrototype, ProfilePrototype,
   VerifyPrototype, VerifyResultPrototype,
 } from './prototypes';
 import { BottomNav, type NavTab } from './ui';
@@ -31,7 +31,7 @@ interface RenderArgs {
   returnTo?: string;
 }
 
-/** null = route owned by 5/6 and not merged yet → PendingRoutePage. */
+/** null = route not implemented yet → PendingRoutePage. */
 const PAGES: Record<RouteName, ((a: RenderArgs) => ReactNode) | null> = {
   home: (a) => <HomePage {...a.deps} />,
   search: (a) => <SearchPage {...a.deps} search={a.search} />,
@@ -42,20 +42,21 @@ const PAGES: Record<RouteName, ((a: RenderArgs) => ReactNode) | null> = {
   departments: (a) => <DepartmentsPage {...a.deps} />,
   department: (a) => <DepartmentPage {...a.deps} departmentId={a.params.departmentId} />,
   preferences: (a) => <PreferencesPage {...a.deps} returnTo={a.returnTo} />,
-  // 5 — 暫接 4 號設計原型（prototypes/）；5 號正式頁合併後改接 features/seller、features/chat
-  sell: (a) => <ListingFormPrototype {...a.deps} search={a.search} />,
-  sellEdit: (a) => <ListingFormPrototype {...a.deps} search={a.search} draftId={a.params.draftId} />,
-  sellPreview: (a) => <ListingPreviewPrototype {...a.deps} draftId={a.params.draftId} />,
-  sellSuccess: (a) => <ListingSuccessPrototype {...a.deps} listingId={a.params.listingId} />,
-  profile: (a) => <ProfilePrototype {...a.deps} />,
-  inbox: (a) => <InboxPrototype {...a.deps} search={a.search} />,
-  chat: (a) => <ChatPrototype {...a.deps} conversationId={a.params.conversationId} />,
-  // 6
-  // 6 — 驗證頁暫接 4 號設計原型；6 號正式頁合併後改接 features/auth
+  sell: (a) => <ListingFormPage {...a.deps} search={a.search} />,
+  sellEdit: (a) => <ListingFormPage {...a.deps} search={a.search} draftId={a.params.draftId} />,
+  sellPreview: (a) => <ListingPreviewPage {...a.deps} draftId={a.params.draftId} />,
+  sellSuccess: (a) => <ListingSuccessPage {...a.deps} listingId={a.params.listingId} />,
+  profile: (a) => <ProfilePage {...a.deps} />,
+  inbox: (a) => <InboxPage {...a.deps} search={a.search} />,
+  chat: (a) => <ChatPage {...a.deps} conversationId={a.params.conversationId} />,
+  // Verification routes temporarily use the design prototype until the auth feature lands.
   verifyEmail: (a) => <VerifyPrototype {...a.deps} returnTo={a.returnTo} search={a.search} />,
   verifyCode: (a) => <VerifyPrototype {...a.deps} returnTo={a.returnTo} search={a.search} />,
   verifyResult: (a) => <VerifyResultPrototype {...a.deps} returnTo={a.returnTo} hasPreferences={Boolean(loadPreferences())} />,
-  sellerFees: null, checkout: null, paymentResult: null, billing: null,
+  sellerFees: (a) => <SellerFeesPage {...a.deps} search={a.search} />,
+  checkout: (a) => <CheckoutPage {...a.deps} orderId={a.params.orderId} />,
+  paymentResult: (a) => <PaymentResultPage {...a.deps} orderId={a.params.orderId} />,
+  billing: (a) => <BillingHistoryPage {...a.deps} />,
 };
 
 const PAGE_TITLE: Record<RouteName, string> = {
@@ -109,7 +110,7 @@ export function App({ services }: { services: Services }) {
   return (
     <div className="app-frame">
       {SERVICE_MODE !== 'live' && (
-        <p className="app-stub-banner" role="note">{AUTH_MODE === 'nccu' ? 'NCCU email sign-in · demo listings & mock payment · 示範資料' : 'Demo data · role 6 sign-in & payment still stubbed · 示範資料'}</p>
+        <p className="app-stub-banner" role="note">{AUTH_MODE === 'nccu' ? 'NCCU email sign-in · demo listings & mock payment · 示範資料' : 'Demo data · sign-in & payment simulation · 示範資料'}</p>
       )}
       <main className="app-main" key={`${path}#${sessionKey}`}>
         {content}
