@@ -3,14 +3,14 @@
  * 1) 在卡片／詳情標出「是哪一筆 CourseUse 命中」，
  * 2) 偵測服務回傳的結果沒有任何單一 CourseUse 同時符合全部課程條件（顯示警示而非假裝精準）。
  * 規則與 PARALLEL_CONTRACT「搜尋」一致：trim、不分大小寫、多條件 AND、且必須同一筆 CourseUse。
- * 文字欄（老師、課程）採「包含」；科系、學年度、學期為完全相等；版次為正規化後完全相等。待 5 號確認一致。
+ * 文字欄（老師、課程）採「包含」；科系、學年度、學期為完全相等；版次為正規化後完全相等。
  */
 import type { CourseUse, Listing, Result, SearchQuery, Services } from '../../contracts';
 import { getDepartment } from '../../reference/nccu';
 
 /**
  * 買家端查詢：契約的 SearchQuery，再加 4 號的學院／科系篩選。
- * 科系欄位是 CourseUse 的選填補充（待 5 號確認），不送進 catalog.search。
+ * 科系欄位是 CourseUse 的選填補充（5 號已於 2026-12-03 確認），不送進 catalog.search。
  */
 export interface BuyerQuery extends SearchQuery {
   college?: string;

@@ -59,7 +59,7 @@ BookTile：直式卡片，[燈號 rail｜書封] 在上，書名（兩行）、�
 
 ## 科系、學院（契約外選填欄位）
 
-`CourseUse.department?`（科系 id，例如 `econ`、`mis`）、`SearchQuery.department?`、`SearchQuery.college?`（學院 id），URL 參數 `dept`、`college`。沒填顯示「Department not provided」。
+`CourseUse.department?`（科系 id，例如 `econ`、`mis`）供科系篩選；買家頁使用 `BuyerQuery.department?`、`BuyerQuery.college?`（學院 id），URL 參數為 `dept`、`college`。這兩個前端條件不傳入 catalog `SearchQuery`，而是在 catalog 搜尋結果中以同一筆 `CourseUse` 過濾。沒填顯示「Department not provided」。
 
 ## 登錄、驗證、個人化（使用者 2026-12-02 要求可預覽）
 
@@ -90,7 +90,7 @@ BookTile：直式卡片，[燈號 rail｜書封] 在上，書名（兩行）、�
 
 Figma 有但未做（無契約資料）：收藏（Saved books、愛心）、偏好設定、賣家評分、已讀、約面交卡片。
 
-## 待 5 確認
+## 5 號契約確認（2026-12-03）
 
 2026-12-02 合併 5 號服務（PR #10–#13）後的狀態：
 
@@ -98,5 +98,5 @@ Figma 有但未做（無契約資料）：收藏（Saved books、愛心）、偏
 - ✅ 搜尋文字欄位採「包含」比對：5 號 `matchesQuery` 與 4 號 `matching.ts` 一致（有測試逐筆比對）。
 - ✅ `listOwnOrders` 回傳陣列（5 號契約已標註）。
 - ✅ 賣家／對話對象名稱：不加欄位，改以 userId 查示範身分（`ui/people.ts`，App 換成 auth 的查詢；chat 用 `ChatDeps.getUser`）。
-- ⏳ **待 5 號確認**：`CourseUse.department?`、`CourseUseInput.department?`（選填，向後相容，contracts.ts 標「4 號提議」）。科系、學院篩選不改 `SearchQuery`，由 4 號在 `catalog.search` 結果上以「同一筆 CourseUse」過濾。
-- ⏳ **待 5 號確認**：`CatalogOptions.seedListings?`（App 以此加入 4 號的依科系示範書 `app/demoShelf.ts`；5 號自檢沿用預設資料）、saveDraft 保存 `department`、fixtures 的會計學／個體經濟學帶入科系代碼。
+- ✅ **接受 `CourseUse.department?` 與 `CourseUseInput.department?` 為選填向後相容欄位**。5 號確認：它只供學院／科系陳列與篩選；篩選在 catalog 結果上檢查同一筆 `CourseUse`，不改 `SearchQuery` 的老師用書精準搜尋規則。`saveDraft` 會 trim 並轉小寫後保存非空代碼；空值省略，舊商品與未提供科系資料維持可用。
+- ✅ **接受 `CatalogOptions.seedListings?` 示範商品工廠**。App 可用它為展示注入 `app/demoShelf.ts` 的依科系示範書；不傳時 catalog 沿用 `getDemoListings`，既有自檢資料來源不變。Fixtures 中會計學與個體經濟學示範紀錄使用 `acct`／`econ` 代碼；這些仍是虛構展示資料。
