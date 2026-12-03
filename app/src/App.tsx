@@ -12,9 +12,7 @@ import {
 import { ListingFormPage, ListingPreviewPage, ListingSuccessPage, ProfilePage } from './features/seller';
 import { ChatPage, InboxPage } from './features/chat';
 import { BillingHistoryPage, CheckoutPage, PaymentResultPage, SellerFeesPage } from './features/billing';
-import {
-  VerifyPrototype, VerifyResultPrototype,
-} from './prototypes';
+import { VerifyEmailPage, VerifyCodePage, VerifyResultPage } from './features/auth';
 import { BottomNav, type NavTab } from './ui';
 import { DemoIdentityPanel } from './app/DemoIdentityPanel';
 import { PendingRoutePage } from './app/PendingRoutePage';
@@ -22,7 +20,7 @@ import { matchRoute, safeReturnTo, type MatchedRoute, type RouteName } from './a
 import { useLocationPath } from './app/useLocation';
 import { SERVICE_MODE } from './app/services';
 import { AUTH_MODE } from './app/authConfig';
-import { listDemoUsers } from './stubs/authBilling';
+import { listDemoUsers } from './services/auth';
 
 interface RenderArgs {
   deps: PageDeps;
@@ -49,10 +47,9 @@ const PAGES: Record<RouteName, ((a: RenderArgs) => ReactNode) | null> = {
   profile: (a) => <ProfilePage {...a.deps} />,
   inbox: (a) => <InboxPage {...a.deps} search={a.search} />,
   chat: (a) => <ChatPage {...a.deps} conversationId={a.params.conversationId} />,
-  // Verification routes temporarily use the design prototype until the auth feature lands.
-  verifyEmail: (a) => <VerifyPrototype {...a.deps} returnTo={a.returnTo} search={a.search} />,
-  verifyCode: (a) => <VerifyPrototype {...a.deps} returnTo={a.returnTo} search={a.search} />,
-  verifyResult: (a) => <VerifyResultPrototype {...a.deps} returnTo={a.returnTo} hasPreferences={Boolean(loadPreferences())} />,
+  verifyEmail: (a) => <VerifyEmailPage {...a.deps} returnTo={a.returnTo} />,
+  verifyCode: (a) => <VerifyCodePage {...a.deps} returnTo={a.returnTo} challengeId={new URLSearchParams(a.search).get('challenge')} />,
+  verifyResult: (a) => <VerifyResultPage {...a.deps} returnTo={a.returnTo} hasPreferences={Boolean(loadPreferences())} />,
   sellerFees: (a) => <SellerFeesPage {...a.deps} search={a.search} />,
   checkout: (a) => <CheckoutPage {...a.deps} orderId={a.params.orderId} />,
   paymentResult: (a) => <PaymentResultPage {...a.deps} orderId={a.params.orderId} />,

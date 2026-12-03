@@ -1,20 +1,7 @@
-/**
- * STUB auth／billing — 4 號暫代 6 號的服務，讓驗證流程與「進上架費頁前」可運作。
- * 替換位置：app/src/app/services.ts。6 號的 services/auth.ts、billing.ts 合併後刪除本檔。
- *
- * - 身分清單以 5 號 fixtures 的 getDemoUsers() 為種子（ID 一致，catalog／chat 才對得上）；
- *   假登入輸入新信箱時另建一個未驗證身分。
- * - 驗證碼規則依 6 號任務書暫定值：固定碼 123456、5 分鐘過期、60 秒後可重寄、最多 5 次、重寄使舊碼失效。
- *   不寄真實信件。
- * - billing：全部回 PAYMENT_REQUIRED（「待 6 號」），不做假成功。
- * 資料存在 localStorage `rebook.stub4.auth` 與 `rebook.stub4.currentUserId`。
- */
-import type { AuthService, BillingService, Result, User, VerificationChallenge } from '../contracts';
+/** Browser-local classroom authentication. Storage keys preserve existing demo identities. */
+import type { AuthService, Result, User, VerificationChallenge } from '../contracts';
+import { DISPLAY_NAME_MAX, MAX_ATTEMPTS, NCCU_EMAIL_DOMAIN, NEW_ACCOUNT_NAME, RESEND_SECONDS, isVerificationEmail } from './authRules';
 import { FIXTURE_IDS, getDemoUsers } from '../fixtures';
-
-export const DISPLAY_NAME_MAX = 40;
-/** 新帳號在填名字前的暫用名稱；不以信箱帳號（學號）當名字 */
-export const NEW_ACCOUNT_NAME = 'New student';
 
 const CURRENT_USER_KEY = 'rebook.stub4.currentUserId';
 const AUTH_KEY = 'rebook.stub4.auth';
@@ -24,10 +11,8 @@ const LATENCY_MS = 120;
 const DEFAULT_USER_ID = FIXTURE_IDS.users.unverified;
 
 export const DEMO_CODE = '123456';
-export const CODE_TTL_MS = 5 * 60 * 1000;
-export const RESEND_COOLDOWN_MS = 60 * 1000;
-export const MAX_ATTEMPTS = 5;
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export const CODE_TTL_MS = 5 * RESEND_SECONDS * 1000;
+export const RESEND_COOLDOWN_MS = RESEND_SECONDS * 1000;
 
 const ok = <T,>(data: T): Result<T> => ({ ok: true, data });
 const fail = <T,>(code: string, message: string): Result<T> => ({ ok: false, error: { code, message } });
@@ -122,13 +107,25 @@ export function createStubAuthService(): AuthService {
     async beginVerification(email) {
       await delay();
       const e = email.trim().toLowerCase();
-      if (!EMAIL_RE.test(e) || e.length > 254) return fail('VALIDATION_ERROR', 'Enter a valid email address.');
+      if (!isVerificationEmail(e)) return fail('VALIDATION_ERROR', `Use your NCCU Google email (@${NCCU_EMAIL_DOMAIN}).`);
       const a = loadAuth();
       let user = a.users.find((u) => u.email.toLowerCase() === e);
+      if (!user && currentUser()?.id === DEFAULT_USER_ID) {
+        user = a.users.find((candidate) => candidate.id === DEFAULT_USER_ID && candidate.verificationStatus === 'unverified');
+        if (user) {
+          user.email = e;
+          user.displayName = NEW_ACCOUNT_NAME;
+        }
+      }
       if (!user) {
         // 不用信箱帳號（多半是學號）當名字；驗證後在個人化頁填名字
         user = { id: uid('user'), displayName: NEW_ACCOUNT_NAME, email: e, verificationStatus: 'unverified' };
         a.users.push(user);
+      }
+      const previous = a.challenges.filter((item) => item.email === e).at(-1);
+      if (previous && previous.status !== 'completed') {
+        const wait = Date.parse(previous.resendAfter) - Date.now();
+        if (wait > 0) return fail('RESEND_TOO_SOON', `You can resend in ${Math.ceil(wait / 1000)} s.`);
       }
       const ch = issueChallenge(a, user);
       if (!saveAuth(a) || !setCurrent(user.id)) return fail('STORAGE_ERROR', 'Browser storage is unavailable.');
@@ -138,7 +135,7 @@ export function createStubAuthService(): AuthService {
       await delay();
       const a = loadAuth();
       const ch = a.challenges.find((c) => c.id === challengeId);
-      if (!ch) return fail('NOT_FOUND', 'This code request was not found. Send a new code.');
+      if (!ch || currentUser()?.id !== ch.userId) return fail('NOT_FOUND', 'This code request was not found. Send a new code.');
       if (ch.status === 'completed') return fail('CONFLICT', 'This code was already used.');
       if (ch.status === 'expired' || Date.parse(ch.expiresAt) <= Date.now()) {
         ch.status = 'expired'; saveAuth(a);
@@ -162,7 +159,8 @@ export function createStubAuthService(): AuthService {
       await delay();
       const a = loadAuth();
       const ch = a.challenges.find((c) => c.id === challengeId);
-      if (!ch) return fail('NOT_FOUND', 'This code request was not found.');
+      if (!ch || currentUser()?.id !== ch.userId) return fail('NOT_FOUND', 'This code request was not found.');
+      if (a.challenges.filter((item) => item.userId === ch.userId).at(-1)?.id !== ch.id) return fail('CODE_EXPIRED', 'This code request was replaced.');
       if (ch.status === 'completed') return fail('CONFLICT', 'You are already verified.');
       const wait = Date.parse(ch.resendAfter) - Date.now();
       if (wait > 0) return fail('RESEND_TOO_SOON', `You can resend in ${Math.ceil(wait / 1000)} s.`);
@@ -186,17 +184,5 @@ export function createStubAuthService(): AuthService {
       if (!saveAuth(a)) return fail('STORAGE_ERROR', 'Browser storage is unavailable.');
       return ok(clone(user));
     },
-  };
-}
-
-export function createStubBillingService(): BillingService {
-  const notYet = <T,>() => fail<T>('PAYMENT_REQUIRED', 'Stub: listing fee & mock payment are implemented by role 6.');
-  return {
-    async quoteListingFee() { await delay(); return notYet(); },
-    async createOrder() { await delay(); return notYet(); },
-    async getOrder() { await delay(); return notYet(); },
-    async simulatePayment() { await delay(); return notYet(); },
-    async listOwnOrders() { await delay(); return ok([]); },
-    async getPaidEntitlement() { await delay(); return ok({ paid: false }); },
   };
 }
