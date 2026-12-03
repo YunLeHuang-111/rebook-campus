@@ -17,6 +17,8 @@ import { AUTH_MODE } from './authConfig';
 import { getDemoPeople, getSeedConversations, getSeedListings, getSeedMessages } from './demoShelf';
 import { setDisplayNameResolver } from '../ui/people';
 import { createStorage, type ScopedStorage } from '../services/storage';
+import { cloudNameOf, createCloudSync, wrapWithSync, type CloudDb } from './cloudSync';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 /** 政大信箱真實驗證的服務（AUTH_MODE === 'nccu' 時才有） */
 let nccuAuth: NccuAuthService | null = null;
@@ -65,13 +67,29 @@ function refreshSeeds(): void {
   }
 }
 
+/** Supabase 資料表 → CloudDb（每張表最多讀 2000 筆） */
+function supabaseDb(client: SupabaseClient): CloudDb {
+  return {
+    async select<T>(table: string) {
+      const { data, error } = await client.from(table).select('*').limit(2000);
+      if (error) { console.warn('[cloudSync]', table, error.message); return null; }
+      return data as T[];
+    },
+    async upsert(table, rows, options) {
+      const { error } = await client.from(table).upsert(rows, { onConflict: 'id', ignoreDuplicates: options?.ignoreDuplicates ?? false });
+      if (error) { console.warn('[cloudSync]', table, error.message); return false; }
+      return true;
+    },
+  };
+}
+
 type ResetFn = () => Promise<unknown>;
 let resetters: ResetFn[] = [];
 
 export function createServices(): Services {
   // 範例人物（Figma：Wayne／Princess／Doris／Alex），沿用 5 號使用者 ID
   configureStubAuth({ seedUsers: getDemoPeople });
-  const { auth, nccu } = createAuthService();
+  const { auth, nccu, client } = createAuthService();
   nccuAuth = nccu;
   // eslint-disable-next-line prefer-const
   let billing: Services['billing'];
@@ -107,13 +125,29 @@ export function createServices(): Services {
         const demo = findUser(userId);
         if (demo) return ok(demo);
         const me = nccuAuth ? await nccuAuth.getNccuUser() : null;
-        return ok(me && me.id === userId ? me : null);
+        if (me && me.id === userId) return ok(me);
+        const name = cloudNameOf(userId);
+        return ok(name ? { id: userId, displayName: name, email: '', verificationStatus: 'nccuVerified' as const } : null);
       },
     },
     { seedConversations: getSeedConversations, seedMessages: getSeedMessages },
   );
   // 契約沒有名稱欄位：書卡／詳情的賣家名稱改查 auth（6 號合併後改用其查詢）
-  setDisplayNameResolver((id) => findUser(id)?.displayName ?? nccuNameOf(id));
+  setDisplayNameResolver((id) => findUser(id)?.displayName ?? nccuNameOf(id) ?? cloudNameOf(id));
+  // 共用資料：登入政大帳號時，書／對話／訊息與 Supabase 同步（別人刊登的書、通知、聊天才看得到）
+  if (client && nccu) {
+    const cloud = createCloudSync({
+      db: supabaseDb(client),
+      me: async () => {
+        const u = await nccu.getNccuUser();
+        return u && isVerified(u.verificationStatus) ? { id: u.id, displayName: u.displayName } : null;
+      },
+      seedListings: getSeedListings,
+      nameOf: (id) => findUser(id)?.displayName ?? nccuNameOf(id) ?? cloudNameOf(id) ?? '',
+    });
+    wrapWithSync(catalog, cloud.syncCatalog, ['search', 'getListing', 'getOwnListings'], ['saveDraft', 'setTradeStatus', 'submitForPayment', 'publishPaidDraft']);
+    wrapWithSync(chat, cloud.syncChat, ['listConversations', 'listConversationSummaries', 'listMessages'], ['getOrCreateConversation', 'sendMessage']);
+  }
   resetters = [catalog.resetDemoData, chat.resetDemoData, async () => resetStubAuth()];
   // 示範資料版本變了 → 換成新版示範書與示範對話一次；使用者自己刊登的書、對話與付款紀錄都保留
   try {

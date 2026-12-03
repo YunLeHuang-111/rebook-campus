@@ -6,8 +6,9 @@
  * - 示範身分（Wayne／Princess／Doris／Alex）仍可在首頁切換，方便課堂展示；切回自己的帳號即用 Supabase 登入狀態。
  *
  * 誠實限制：
- * - Supabase 確實證明「使用者能收到該政大信箱的信」。但商品、聊天目前仍存在本機瀏覽器（5 號 storage），
- *   權限檢查在前端，不是完整的伺服器端安全機制。
+ * - Supabase 確實證明「使用者能收到該政大信箱的信」。商品、聊天存在本機瀏覽器（5 號 storage），
+ *   登入政大帳號時由 app/cloudSync.ts 與 Supabase 資料表同步（權限見 supabase/shared-data.sql）；
+ *   商業規則（例如上架費）仍在前端檢查。
  * - 錯誤次數上限在前端計算；Supabase 另有自己的寄信頻率與驗證嘗試限制。
  */
 import type { SupabaseClient, User as SupabaseUser } from '@supabase/supabase-js';
