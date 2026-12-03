@@ -646,4 +646,5 @@ export const ZH: Record<string, string> = {
   "Sign in with your NCCU email to see your listings, favorites and messages.": "用政大信箱登入，就能查看你的刊登、收藏和訊息。",
   "Image is too large (max {n} KB).": "圖片太大（最大 {n} KB）。",
   "Let interested students contact you through in-app chat": "讓有興趣的同學透過站內聊天聯絡你",
+  "Favorites": "收藏",
 };

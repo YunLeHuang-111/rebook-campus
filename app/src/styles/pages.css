@@ -75,9 +75,13 @@
 .proto-profile-actions .proto-edit-btn svg { width: 16px; height: 16px; }
 .proto-profile-edit { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); background: var(--color-field); border-radius: var(--radius-field); }
 .proto-profile-edit h2 { font-size: var(--fs-lg); font-weight: var(--fw-bold); }
-.proto-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: var(--space-4); background: var(--color-field); border-radius: var(--radius-field); text-align: center; }
+.proto-stats { list-style: none; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: var(--space-3) var(--space-2); background: var(--color-field); border-radius: var(--radius-field); text-align: center; }
+.proto-stat { width: 100%; height: 100%; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; padding: 6px 2px; border: 0; border-radius: var(--radius-button); background: none; font: inherit; cursor: pointer; }
+.proto-section, .rb-card-listing { scroll-margin-top: 12px; }
+.proto-stat:hover { background: rgba(0, 0, 0, .04); }
+.proto-stat:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
 .proto-stats strong { display: block; font-size: var(--fs-title); color: var(--color-brand); font-weight: var(--fw-bold); }
-.proto-stats span { font-size: var(--fs-sm); color: var(--color-muted-text); }
+.proto-stats span { font-size: var(--fs-sm); color: var(--color-muted-text); line-height: 1.3; }
 .proto-tabs { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .proto-menu { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .proto-menu a { display: flex; align-items: center; gap: var(--space-4); min-height: 52px; color: var(--color-ink); text-decoration: none; font-size: var(--fs-lg); }

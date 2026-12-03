@@ -7,7 +7,7 @@
  * - billing：本機模擬付款服務（services/billing.ts）；沒有串接付款供應商。
  * catalog 與 billing 互相需要對方，用 late-binding 避免循環依賴。
  */
-import type { Services } from '../contracts';
+import type { Conversation, Listing, Message, Services } from '../contracts';
 import { createCatalogService } from '../services/catalog';
 import { createChatService } from '../services/chat';
 import { createBillingService } from '../services/billing';
@@ -16,6 +16,7 @@ import { err, isVerified, ok } from '../contracts';
 import { AUTH_MODE } from './authConfig';
 import { getDemoPeople, getSeedConversations, getSeedListings, getSeedMessages } from './demoShelf';
 import { setDisplayNameResolver } from '../ui/people';
+import { createStorage, type ScopedStorage } from '../services/storage';
 
 /** 政大信箱真實驗證的服務（AUTH_MODE === 'nccu' 時才有） */
 let nccuAuth: NccuAuthService | null = null;
@@ -29,6 +30,40 @@ export const SERVICE_MODE: 'partial-stub' | 'live' = 'partial-stub';
 /** 改示範資料內容時 +1 */
 const SEED_VERSION = 'demo-ready-2';
 const SEED_VERSION_KEY = 'rebook.stub4.seedVersion';
+
+/** 示範資料的 ID（各版本示範書、fixtures）；使用者自己建立的是 listing-／conv-／msg- 加亂數 */
+const SEED_ID = /^(stub-|demo-|more-|listing-demo-|conv-demo-|msg-demo-|user-demo-)/;
+const isSeedId = (id: string) => SEED_ID.test(id);
+
+/**
+ * 示範資料改版：只換掉示範的部分，保留使用者自己建立的資料（刊登的書、對話、訊息）。
+ * 規則：新示範資料全部放入；舊資料中「不是示範 ID」的保留。
+ * 使用者在示範對話裡送出的訊息，只要那段對話新版還在也保留。
+ */
+export function mergeSeed<T extends { id: string }>(current: T[] | null, seed: T[], keepAlso: (item: T) => boolean = () => false): T[] {
+  const seedIds = new Set(seed.map((x) => x.id));
+  const kept = (current ?? []).filter((x) => !seedIds.has(x.id) && (!isSeedId(x.id) || keepAlso(x)));
+  return [...seed, ...kept];
+}
+
+function refreshSeeds(): void {
+  const catalogStore: ScopedStorage = createStorage('catalog');
+  const listings = catalogStore.read<Listing[]>('listings');
+  if (listings.ok && listings.data) catalogStore.write('listings', mergeSeed(listings.data, getSeedListings()));
+
+  const chatStore: ScopedStorage = createStorage('chat');
+  const convos = chatStore.read<Conversation[]>('conversations');
+  const msgs = chatStore.read<Message[]>('messages');
+  if (convos.ok && convos.data) {
+    const nextConvos = mergeSeed(convos.data, getSeedConversations());
+    chatStore.write('conversations', nextConvos);
+    if (msgs.ok && msgs.data) {
+      const alive = new Set(nextConvos.map((c) => c.id));
+      const merged = mergeSeed(msgs.data, getSeedMessages()).filter((m) => alive.has(m.conversationId));
+      chatStore.write('messages', merged);
+    }
+  }
+}
 
 type ResetFn = () => Promise<unknown>;
 let resetters: ResetFn[] = [];
@@ -80,11 +115,10 @@ export function createServices(): Services {
   // 契約沒有名稱欄位：書卡／詳情的賣家名稱改查 auth（6 號合併後改用其查詢）
   setDisplayNameResolver((id) => findUser(id)?.displayName ?? nccuNameOf(id));
   resetters = [catalog.resetDemoData, chat.resetDemoData, async () => resetStubAuth()];
-  // 示範資料版本變了（例如換回 Figma 範例）→ 自動重設一次，避免瀏覽器裡殘留舊版資料
+  // 示範資料版本變了 → 換成新版示範書與示範對話一次；使用者自己刊登的書、對話與付款紀錄都保留
   try {
     if (localStorage.getItem(SEED_VERSION_KEY) !== SEED_VERSION) {
-      void catalog.resetDemoData();
-      void chat.resetDemoData();
+      refreshSeeds();
       localStorage.setItem(SEED_VERSION_KEY, SEED_VERSION);
     }
   } catch { /* storage unavailable: services fall back to memory */ }

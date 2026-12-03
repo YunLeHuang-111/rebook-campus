@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { isVerified, type Listing, type PageDeps, type TradeStatus, type User } from '../../contracts';
 import {
   Button, Chip, EmptyState, LanguageSetting, ErrorState, Icon, ListingCard, LoadingState, PageHeader, SelectField, TextField, TRADE_STATUS_META, VERIFICATION_LABEL,
@@ -26,6 +26,9 @@ export function ProfilePage({ services, navigate }: PageDeps) {
   const favoriteCount = useFavoriteCount(load.state === 'done' ? load.me?.id : null);
   const [reloadKey, setReloadKey] = useState(0);
   const [tab, setTab] = useState<'published' | 'drafts'>('published');
+  /** 點上方數字後要捲到哪裡（畫面更新後才捲） */
+  const [jump, setJump] = useState<{ to: 'listings' | 'sold'; n: number } | null>(null);
+  const listRef = useRef<HTMLElement>(null);
   const [editing, setEditing] = useState(false);
   const [savedNote, setSavedNote] = useState(false);
   const [departmentId, setDepartmentId] = useState(loadPreferences()?.departmentId ?? '');
@@ -55,6 +58,16 @@ export function ProfilePage({ services, navigate }: PageDeps) {
   function replace(updated: Listing) {
     setLoad((l) => (l.state === 'done' ? { ...l, listings: l.listings.map((x) => (x.id === updated.id ? updated : x)) } : l));
   }
+
+  // 點了統計數字：切好分頁後捲到書單（已售出→第一本已售出的書，已售出排在最後），並把焦點移過去
+  useEffect(() => {
+    if (!jump || !listRef.current) return;
+    const smooth = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const sold = jump.to === 'sold' ? listRef.current.querySelector<HTMLElement>('.rb-card-listing--sold') : null;
+    const target = sold ?? listRef.current;
+    target.scrollIntoView?.({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+    (sold?.querySelector<HTMLElement>('a') ?? listRef.current.querySelector<HTMLElement>('h2'))?.focus({ preventScroll: true });
+  }, [jump]);
 
   if (load.state === 'loading') return <div className="proto-page"><PageHeader title="My profile" variant="large" /><LoadingState /></div>;
   if (load.state === 'error') return <div className="proto-page"><PageHeader title="My profile" variant="large" /><ErrorState message={load.message} code={load.code} onAction={() => setReloadKey((n) => n + 1)} /></div>;
@@ -112,15 +125,24 @@ export function ProfilePage({ services, navigate }: PageDeps) {
         <Button icon="shield" fullWidth onClick={() => navigate('/verify?returnTo=%2Fprofile')}>Verify to sell and chat</Button>
       )}
 
-      <dl className="proto-stats" aria-label={t('Listing stats')}>
-        <div><dt className="sr-only">{t('Active listings')}</dt><dd style={{ margin: 0 }}><strong>{active}</strong><span>{t('Active listings')}</span></dd></div>
-        <div><dt className="sr-only">{t('Books sold')}</dt><dd style={{ margin: 0 }}><strong>{sold}</strong><span>{t('Books sold')}</span></dd></div>
-        <div><dt className="sr-only">{t('Drafts')}</dt><dd style={{ margin: 0 }}><strong>{drafts.length}</strong><span>{t('Drafts & unpaid')}</span></dd></div>
-      </dl>
+      <ul className="proto-stats" aria-label={t('Listing stats')}>
+        {[
+          { n: active, label: 'Active listings', go: () => { setTab('published'); setJump({ to: 'listings', n: Date.now() }); } },
+          { n: sold, label: 'Books sold', go: () => { setTab('published'); setJump({ to: 'sold', n: Date.now() }); } },
+          { n: drafts.length, label: 'Drafts & unpaid', go: () => { setTab('drafts'); setJump({ to: 'listings', n: Date.now() }); } },
+          { n: favoriteCount, label: 'Favorites', go: () => navigate('/favorites') },
+        ].map((s) => (
+          <li key={s.label}>
+            <button type="button" className="proto-stat" onClick={s.go}>
+              <strong>{s.n}</strong><span>{t(s.label)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
 
-      <section className="proto-section" aria-labelledby="pf-listings">
+      <section className="proto-section" aria-labelledby="pf-listings" ref={listRef}>
         <div className="proto-section__heading">
-          <h2 id="pf-listings">{t('My listings')}</h2>
+          <h2 id="pf-listings" tabIndex={-1}>{t('My listings')}</h2>
           <Button variant="text" onClick={() => navigate('/sell')}>Sell a book</Button>
         </div>
         <div className="proto-tabs" role="group" aria-label={t('Listing type')}>
