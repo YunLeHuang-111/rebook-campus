@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Listing, ListingSuccessPageProps } from '../../contracts';
 import { Button, EmptyState, ErrorState, Icon, ListingCard, LoadingState } from '../../ui';
+import { t } from '../../i18n';
 
 type Load = { state: 'loading' } | { state: 'error'; message: string; code: string } | { state: 'done'; listing: Listing };
 
@@ -36,8 +37,8 @@ export function ListingSuccessPage({ services, navigate, listingId }: ListingSuc
   return (
     <div className="proto-page proto-success">
       <span className="proto-success__icon"><Icon name="check" size={36} /></span>
-      <h1>Your book is listed!</h1>
-      <p className="proto-sub">Your listing is ready for the NCCU community.</p>
+      <h1>{t('Your book is listed!')}</h1>
+      <p className="proto-sub">{t('Your listing is ready for the NCCU community.')}</p>
       <ListingCard as="div" listing={listing} href={`/books/${encodeURIComponent(listing.id)}`} navigate={navigate} />
       <Button fullWidth onClick={() => navigate(`/books/${encodeURIComponent(listing.id)}`)}>View listing</Button>
       <Button fullWidth variant="secondary" onClick={() => navigate('/profile')}>Back to my profile</Button>

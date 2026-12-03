@@ -10,7 +10,7 @@ import {
   BookDetailPage, BrowsePage, ConditionGuidePage, DepartmentPage, DepartmentsPage, HomePage, PreferencesPage, SearchPage, loadPreferences,
 } from './features/buyer';
 import { ListingFormPage, ListingPreviewPage, ListingSuccessPage, ProfilePage } from './features/seller';
-import { ChatPage, InboxPage } from './features/chat';
+import { ChatPage, InboxPage, useUnreadTotal } from './features/chat';
 import { BillingHistoryPage, CheckoutPage, PaymentResultPage, SellerFeesPage } from './features/billing';
 import { VerifyEmailPage, VerifyCodePage, VerifyResultPage } from './features/auth';
 import { BottomNav, type NavTab } from './ui';
@@ -22,6 +22,7 @@ import { useLocationPath } from './app/useLocation';
 import { SERVICE_MODE } from './app/services';
 import { AUTH_MODE } from './app/authConfig';
 import { listDemoUsers } from './services/auth';
+import { t, useLang } from './i18n';
 
 interface RenderArgs {
   deps: PageDeps;
@@ -83,9 +84,11 @@ const NAV_TAB: Record<RouteName, NavTab | null | 'hidden'> = {
 
 export function App({ services }: { services: Services }) {
   const [path, navigate] = useLocationPath();
+  useLang(); // 切換語言時整個殼層重新渲染
   const [sessionKey, setSessionKey] = useState(0); // bump to re-mount pages after identity change
   const route: MatchedRoute | null = useMemo(() => matchRoute(path), [path]);
   const deps: PageDeps = useMemo(() => ({ services, navigate }), [services, navigate]);
+  const unread = useUnreadTotal(services, `${path}#${sessionKey}`); // 聊聊分頁的未讀數
 
   let content: ReactNode;
   let tab: NavTab | null | 'hidden' = null;
@@ -114,7 +117,7 @@ export function App({ services }: { services: Services }) {
   return (
     <div className="app-frame">
       {SERVICE_MODE !== 'live' && (
-        <p className="app-stub-banner" role="note">{AUTH_MODE === 'nccu' ? 'NCCU email sign-in · demo listings & mock payment · 示範資料' : 'Demo data · sign-in & payment simulation · 示範資料'}</p>
+        <p className="app-stub-banner" role="note">{t(AUTH_MODE === 'nccu' ? 'NCCU email sign-in · demo listings & mock payment' : 'Demo data · sign-in & payment simulation')}</p>
       )}
       <main className="app-main" key={`${path}#${sessionKey}`}>
         {content}
@@ -122,7 +125,7 @@ export function App({ services }: { services: Services }) {
           <DemoIdentityPanel auth={services.auth} users={listDemoUsers()} onChanged={() => setSessionKey((k) => k + 1)} navigate={navigate} />
         )}
       </main>
-      {tab !== 'hidden' && <BottomNav active={tab} navigate={navigate} />}
+      {tab !== 'hidden' && <BottomNav active={tab} navigate={navigate} badges={{ chat: unread }} />}
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { bookPath, chatPath, verifyPath } from './paths';
 import { courseUseMatches, hasCourseConditions } from './matching';
 import { goBack } from './nav';
 import { readLastQuery } from './queryParams';
+import { t, tr } from '../../i18n';
 
 type Load =
   | { state: 'loading' }
@@ -107,13 +108,13 @@ export function BookDetailPage({ services, navigate, listingId }: BookDetailPage
       <div className="buyer-gallery"><BookCover title={listing.title} coverUrl={listing.coverUrl} size="lg" /></div>
 
       {/* 詳情主區：交易燈號在左側 */}
-      <section className="buyer-summary" aria-label="Summary">
+      <section className="buyer-summary" aria-label={t('Summary')}>
         <TradeStatusIndicator status={listing.tradeStatus} variant="panel" />
         <div className="buyer-summary__text">
           <h2 className="buyer-summary__title">{listing.title}</h2>
           <p className="buyer-summary__edition">{listing.edition}{listing.author ? ` · ${listing.author}` : ''}</p>
           <p className="buyer-summary__price">{formatTwd(listing.priceTwd)}</p>
-          <p className="buyer-summary__status">{status.label} · {status.zh}</p>
+          <p className="buyer-summary__status">{status.label}</p>
         </div>
       </section>
 
@@ -125,45 +126,45 @@ export function BookDetailPage({ services, navigate, listingId }: BookDetailPage
       )}
 
       {/* Figma「Book details」欄位面板：左標籤、右數值 */}
-      <dl className="buyer-details" aria-label="Book details">
-        <div><dt>Author</dt><dd className={listing.author.trim() ? undefined : 'buyer-unknown'}>{listing.author.trim() || 'Not provided'}</dd></div>
-        <div><dt>Edition</dt><dd>{listing.edition}</dd></div>
-        <div><dt>Department</dt><dd className={primaryUse?.department?.trim() ? undefined : 'buyer-unknown'}>{departmentLabel(primaryUse?.department)}</dd></div>
-        <div><dt>Course</dt><dd className={primaryUse?.courseName.trim() ? undefined : 'buyer-unknown'}>{primaryUse ? courseText(primaryUse) : 'Not provided'}</dd></div>
-        <div><dt>Teacher</dt><dd className={primaryUse?.teacherName.trim() ? undefined : 'buyer-unknown'}>{primaryUse ? teacherText(primaryUse) : 'Not provided'}</dd></div>
-        <div><dt>Term</dt><dd>{primaryUse ? formatAcademicTerm(primaryUse.academicYear, primaryUse.semester) : <span className="buyer-unknown">Not provided</span>}</dd></div>
-        <div><dt>Condition</dt><dd>{DISCLOSURE_META[listing.chapterDisclosure].label.split(' · ')[0]} · {conditionSummary(listing)}</dd></div>
+      <dl className="buyer-details" aria-label={t('Book details')}>
+        <div><dt>{t('Author')}</dt><dd className={listing.author.trim() ? undefined : 'buyer-unknown'}>{listing.author.trim() || t('Not provided')}</dd></div>
+        <div><dt>{t('Edition')}</dt><dd>{listing.edition}</dd></div>
+        <div><dt>{t('Department')}</dt><dd className={primaryUse?.department?.trim() ? undefined : 'buyer-unknown'}>{departmentLabel(primaryUse?.department)}</dd></div>
+        <div><dt>{t('Course')}</dt><dd className={primaryUse?.courseName.trim() ? undefined : 'buyer-unknown'}>{primaryUse ? courseText(primaryUse) : t('Not provided')}</dd></div>
+        <div><dt>{t('Teacher')}</dt><dd className={primaryUse?.teacherName.trim() ? undefined : 'buyer-unknown'}>{primaryUse ? teacherText(primaryUse) : t('Not provided')}</dd></div>
+        <div><dt>{t('Term')}</dt><dd>{primaryUse ? formatAcademicTerm(primaryUse.academicYear, primaryUse.semester) : <span className="buyer-unknown">{t('Not provided')}</span>}</dd></div>
+        <div><dt>{t('Condition')}</dt><dd>{DISCLOSURE_META[listing.chapterDisclosure].label} · {conditionSummary(listing)}</dd></div>
       </dl>
-      {listing.courseUses.length > 1 && <p className="buyer-hint">Showing {matchedId ? 'the record matching your search' : 'the first course record'}. All {listing.courseUses.length} records are listed below.</p>}
+      {listing.courseUses.length > 1 && <p className="buyer-hint">{t(matchedId ? 'Showing the record matching your search. All {n} records are listed below.' : 'Showing the first course record. All {n} records are listed below.', { n: listing.courseUses.length })}</p>}
 
       <section aria-labelledby="about-heading" className="buyer-section">
-        <h2 id="about-heading">About this book</h2>
-        <p className="buyer-body">{listing.description.trim() || 'No description provided.'}</p>
-        <h3 className="buyer-subheading">Other defects</h3>
+        <h2 id="about-heading">{t('About this book')}</h2>
+        <p className="buyer-body">{listing.description.trim() || t('No description provided.')}</p>
+        <h3 className="buyer-subheading">{t('Other defects')}</h3>
         {listing.defects.length
           ? <ul className="buyer-bullets">{listing.defects.map((d, i) => <li key={i}>{d}</li>)}</ul>
-          : <p className="buyer-body">No other defects reported by the seller.</p>}
+          : <p className="buyer-body">{t('No other defects reported by the seller.')}</p>}
       </section>
 
-      <Card tone="field" padding="sm" className="buyer-seller" as="section" aria-label="Seller">
+      <Card tone="field" padding="sm" className="buyer-seller" as="section" aria-label={t('Seller')}>
         <span className="buyer-avatar" aria-hidden="true">{initials(seller)}</span>
         <div className="buyer-grow">
-          <p className="buyer-seller__name">{seller}{isOwn ? ' (you)' : ''}</p>
+          <p className="buyer-seller__name">{seller}{isOwn ? ` ${t('(you)')}` : ''}</p>
           {isOwn && (
-            <a className="buyer-link" href="/profile" onClick={(e) => { e.preventDefault(); navigate('/profile'); }}>Manage trade status in my profile</a>
+            <a className="buyer-link" href="/profile" onClick={(e) => { e.preventDefault(); navigate('/profile'); }}>{t('Manage trade status in my profile')}</a>
           )}
-          <p className="buyer-hint">NCCU campus pickup · Arrange in chat</p>
+          <p className="buyer-hint">{t('NCCU campus pickup · Arrange in chat')}</p>
         </div>
       </Card>
 
       <section aria-labelledby="course-heading" className="buyer-section">
         <div className="buyer-section__heading">
-          <h2 id="course-heading">Course records</h2>
-          <Badge tone="info">{listing.courseUses.length} record{listing.courseUses.length === 1 ? '' : 's'}</Badge>
+          <h2 id="course-heading">{t('Course records')}</h2>
+          <Badge tone="info">{t(listing.courseUses.length === 1 ? '{n} record' : '{n} records', { n: listing.courseUses.length })}</Badge>
         </div>
-        <p className="buyer-hint">Reported by the seller — not an official teacher list. Check your syllabus.</p>
+        <p className="buyer-hint">{t('Reported by the seller — not an official teacher list. Check your syllabus.')}</p>
         {listing.courseUses.length === 0
-          ? <p className="buyer-unknown">No teacher or course provided.</p>
+          ? <p className="buyer-unknown">{t('No teacher or course provided.')}</p>
           : (
             <ul className="buyer-stack">
               {listing.courseUses.map((u) => (
@@ -175,12 +176,12 @@ export function BookDetailPage({ services, navigate, listingId }: BookDetailPage
 
       <section aria-labelledby="condition-heading" className="buyer-section">
         <div className="buyer-section__heading">
-          <h2 id="condition-heading">Chapter condition</h2>
+          <h2 id="condition-heading">{t('Chapter condition')}</h2>
           <a
             href="/condition-guide"
             className="buyer-link"
             onClick={(e) => { e.preventDefault(); navigate('/condition-guide'); }}
-          >How to read this</a>
+          >{t('How to read this')}</a>
         </div>
         <ChapterConditionList listing={listing} />
       </section>
@@ -188,11 +189,11 @@ export function BookDetailPage({ services, navigate, listingId }: BookDetailPage
       <div className="buyer-actions">
         {!isOwn && !verified && listing.tradeStatus !== 'sold' && !existing && (
           <p className="buyer-hint">
-            {me ? `Signed in as ${me.displayName} · ${VERIFICATION_LABEL[me.verificationStatus]}. ` : ''}
-            Chatting needs demo verification. You will come back to this book afterwards.
+            {me ? t('Signed in as {name} · {status}.', { name: me.displayName, status: VERIFICATION_LABEL[me.verificationStatus] }) + ' ' : ''}
+            {t('Chatting needs verification. You will come back to this book afterwards.')}
           </p>
         )}
-        {contactError && <p className="rb-field__error" role="alert">{contactError}</p>}
+        {contactError && <p className="rb-field__error" role="alert">{tr(contactError)}</p>}
         <div className="buyer-actions__row">
           <Button variant="secondary" onClick={() => navigate('/condition-guide')}>Guide</Button>
           <Button

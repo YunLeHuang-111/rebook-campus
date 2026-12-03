@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { isVerified, type ChatPageProps, type Conversation, type Listing, type Message, type User } from '../../contracts';
 import { BookCover, Button, Chip, ErrorState, Icon, LoadingState, TradeStatusIndicator, VERIFICATION_LABEL, displayNameOf, formatTwd } from '../../ui';
 import { formatStamp } from '../presentation';
+import { locale, t, tr } from '../../i18n';
+import { markConversationRead } from './unread';
 
 const MAX = 2000;
 const QUICK = ['Is it still available?', 'Which chapters have notes?', 'Can we meet on campus?', 'Thanks!'];
@@ -29,7 +31,7 @@ export function ChatPage({ services, navigate, conversationId }: ChatPageProps) 
       const [ur, cr, mr] = await Promise.all([services.auth.getCurrentUser(), services.chat.listConversations(), services.chat.listMessages(conversationId)]);
       if (!alive) return;
       const convo = cr.ok ? cr.data.find((c) => c.id === conversationId) : undefined;
-      if (!mr.ok || !convo) { setLoad({ state: 'error', message: mr.ok ? 'Conversation not found.' : mr.error.message, code: mr.ok ? 'NOT_FOUND' : mr.error.code }); return; }
+      if (!mr.ok || !convo) { setLoad({ state: 'error', message: mr.ok ? t('Conversation not found.') : mr.error.message, code: mr.ok ? 'NOT_FOUND' : mr.error.code }); return; }
       const lr = await services.catalog.getListing(convo.listingId);
       if (!alive) return;
       setLoad({ state: 'done', me: ur.ok ? ur.data : null, convo, listing: lr.ok ? lr.data : null, messages: mr.data });
@@ -38,6 +40,11 @@ export function ChatPage({ services, navigate, conversationId }: ChatPageProps) 
   }, [services, conversationId, reloadKey]);
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'end' }); }, [load]);
+  // 打開對話就算讀完（含之後自己送出的訊息）
+  useEffect(() => {
+    if (load.state !== 'done' || !load.me || load.messages.length === 0) return;
+    markConversationRead(load.me.id, conversationId, load.messages[load.messages.length - 1].createdAt);
+  }, [load, conversationId]);
 
   if (load.state === 'loading') return <div className="proto-page"><LoadingState label="Loading chat…" /></div>;
   if (load.state === 'error') {
@@ -63,7 +70,7 @@ export function ChatPage({ services, navigate, conversationId }: ChatPageProps) 
     setSendError(undefined);
     const r = await services.chat.sendMessage(conversationId, trimmed);
     setSending(false);
-    if (!r.ok) { setSendError(r.error.message); return; } // 保留輸入
+    if (!r.ok) { setSendError(tr(r.error.message)); return; } // 保留輸入
     setText('');
     setLoad((l) => (l.state === 'done' ? { ...l, messages: [...l.messages, r.data] } : l));
   }
@@ -77,10 +84,10 @@ export function ChatPage({ services, navigate, conversationId }: ChatPageProps) 
   return (
     <div className="proto-page proto-chat">
       <header className="proto-chat-header">
-        <button type="button" className="rb-icon-button" aria-label="Back to messages" onClick={() => navigate('/messages')}><Icon name="back" /></button>
+        <button type="button" className="rb-icon-button" aria-label={t('Back to messages')} onClick={() => navigate('/messages')}><Icon name="back" /></button>
         <div className="proto-chat-header__who">
           <p>{otherName}</p>
-          <p>{iAmBuyer ? 'Seller' : 'Buyer'} · you are {me ? `${me.displayName} (${VERIFICATION_LABEL[me.verificationStatus]})` : 'not signed in'}</p>
+          <p>{t(iAmBuyer ? 'Seller' : 'Buyer')} · {me ? t('you are {name} ({status})', { name: me.displayName, status: VERIFICATION_LABEL[me.verificationStatus] }) : t('not signed in')}</p>
         </div>
       </header>
 
@@ -96,24 +103,24 @@ export function ChatPage({ services, navigate, conversationId }: ChatPageProps) 
           </span>
           <Icon name="arrow" size={19} />
         </a>
-      ) : <p className="rb-unknown">The listing is no longer available.</p>}
+      ) : <p className="rb-unknown">{t('The listing is no longer available.')}</p>}
 
-      {listing?.tradeStatus === 'reserved' && <p className="proto-hint" role="note">Reserved: the seller is holding this book. You can still ask.</p>}
-      {listing?.tradeStatus === 'sold' && <p className="proto-hint" role="note">Sold: this chat stays open for after-sale questions.</p>}
+      {listing?.tradeStatus === 'reserved' && <p className="proto-hint" role="note">{t('Reserved: the seller is holding this book. You can still ask.')}</p>}
+      {listing?.tradeStatus === 'sold' && <p className="proto-hint" role="note">{t('Sold: this chat stays open for after-sale questions.')}</p>}
       {!iAmBuyer && listing && (
-        <a className="buyer-link" href="/profile" onClick={(e) => { e.preventDefault(); navigate('/profile'); }}>Change trade status in my profile</a>
+        <a className="buyer-link" href="/profile" onClick={(e) => { e.preventDefault(); navigate('/profile'); }}>{t('Change trade status in my profile')}</a>
       )}
 
       {messages.length > 0 && <p className="proto-stamp">{formatStamp(messages[0].createdAt)}</p>}
-      <ol className="proto-thread" aria-label="Messages" aria-live="polite">
-        {messages.length === 0 && <li className="proto-hint">No messages yet — say hi.</li>}
+      <ol className="proto-thread" aria-label={t('Messages')} aria-live="polite">
+        {messages.length === 0 && <li className="proto-hint">{t('No messages yet — say hi.')}</li>}
         {messages.map((m) => {
           const mine = m.senderId === me?.id;
           return (
             <li key={m.id} className={`proto-bubble-row proto-bubble-row--${mine ? 'mine' : 'theirs'}`}>
               <p className="proto-bubble">
-                <span className="sr-only">{mine ? 'You' : otherName}: </span>{m.text}
-                <span className="proto-bubble-time">{new Date(m.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
+                <span className="sr-only">{mine ? t('You') : otherName}: </span>{m.text}
+                <span className="proto-bubble-time">{new Date(m.createdAt).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', hour12: false })}</span>
               </p>
             </li>
           );
@@ -122,8 +129,8 @@ export function ChatPage({ services, navigate, conversationId }: ChatPageProps) 
       </ol>
 
       {verified && (
-        <div className="proto-quick" role="group" aria-label="Quick replies">
-          {QUICK.map((qr) => <Chip key={qr} selected={false} onClick={() => setText(qr)}>{qr}</Chip>)}
+        <div className="proto-quick" role="group" aria-label={t('Quick replies')}>
+          {QUICK.map((qr) => <Chip key={qr} selected={false} onClick={() => setText(t(qr))}>{qr}</Chip>)}
         </div>
       )}
 
@@ -134,9 +141,9 @@ export function ChatPage({ services, navigate, conversationId }: ChatPageProps) 
           <>
             {sendError && <p className="proto-error" role="alert">{sendError}</p>}
             <div className="proto-composer__row">
-              <label htmlFor="chat-input" className="sr-only">Write a message</label>
-              <textarea id="chat-input" rows={1} placeholder="Write a message…" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} aria-invalid={over || undefined} />
-              <button type="submit" className="proto-send" aria-label="Send" disabled={sending || !trimmed || over}>
+              <label htmlFor="chat-input" className="sr-only">{t('Write a message')}</label>
+              <textarea id="chat-input" rows={1} placeholder={t('Write a message…')} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKey} aria-invalid={over || undefined} />
+              <button type="submit" className="proto-send" aria-label={t('Send')} disabled={sending || !trimmed || over}>
                 {sending ? <span className="rb-spinner" style={{ color: 'var(--color-brand)' }} /> : <Icon name="send" size={24} />}
               </button>
             </div>
@@ -147,8 +154,8 @@ export function ChatPage({ services, navigate, conversationId }: ChatPageProps) 
         )}
       </form>
       <p className="proto-hint">
-        Same-browser demo: switch demo identity on Home to reply as the other person, then{' '}
-        <button type="button" className="rb-button rb-button--text" onClick={() => setReloadKey((n) => n + 1)} style={{ display: 'inline', minHeight: 0, padding: 0 }}>refresh</button>.
+        {t('Same-browser demo: switch demo identity on Home to reply as the other person, then')}{' '}
+        <button type="button" className="rb-button rb-button--text" onClick={() => setReloadKey((n) => n + 1)} style={{ display: 'inline', minHeight: 0, padding: 0 }}>{t('refresh')}</button>{t('.')}
       </p>
     </div>
   );

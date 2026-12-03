@@ -1,4 +1,5 @@
 import { useId, type SelectHTMLAttributes } from 'react';
+import { tr } from '../i18n';
 
 export interface SelectOption {
   value: string;
@@ -26,7 +27,7 @@ export function SelectField({
   const describedBy = [error && `${selectId}-err`, hint && `${selectId}-hint`].filter(Boolean).join(' ') || undefined;
   return (
     <div className={['rb-field', disabled && 'rb-field--disabled', className].filter(Boolean).join(' ')}>
-      <label htmlFor={selectId} className={hideLabel ? 'sr-only' : 'rb-field__label'}>{label}</label>
+      <label htmlFor={selectId} className={hideLabel ? 'sr-only' : 'rb-field__label'}>{tr(label)}</label>
       <div className={['rb-field__control', 'rb-field__control--select', error && 'rb-field__control--error'].filter(Boolean).join(' ')}>
         <select
           {...rest}
@@ -37,14 +38,14 @@ export function SelectField({
           aria-describedby={describedBy}
           onChange={(e) => onChange(e.target.value)}
         >
-          {placeholder !== undefined && <option value="">{placeholder}</option>}
+          {placeholder !== undefined && <option value="">{tr(placeholder)}</option>}
           {options.map((o) => (
-            <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>
+            <option key={o.value} value={o.value} disabled={o.disabled}>{tr(o.label)}</option>
           ))}
         </select>
       </div>
-      {hint && !error && <p id={`${selectId}-hint`} className="rb-field__hint">{hint}</p>}
-      {error && <p id={`${selectId}-err`} className="rb-field__error" role="alert">{error}</p>}
+      {hint && !error && <p id={`${selectId}-hint`} className="rb-field__hint">{tr(hint)}</p>}
+      {error && <p id={`${selectId}-err`} className="rb-field__error" role="alert">{tr(error)}</p>}
     </div>
   );
 }

@@ -16,9 +16,12 @@
 .proto-section > h2 { font-size: var(--fs-xl); font-weight: var(--fw-semibold); }
 .proto-section__heading { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
 .proto-section__heading h2 { font-size: var(--fs-xl); font-weight: var(--fw-semibold); }
-.proto-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
-.proto-three { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
-@media (max-width: 359px) { .proto-two, .proto-three { grid-template-columns: 1fr; } }
+.proto-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.proto-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+/* 並排欄位對齊：標籤、框、提示各自一列（subgrid），標籤換行時框仍對齊 */
+.proto-two > .rb-field, .proto-three > .rb-field { display: grid; grid-row: span 3; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); row-gap: 6px; min-width: 0; }
+.proto-two > .rb-field > .rb-field__label, .proto-three > .rb-field > .rb-field__label { align-self: end; }
+@media (max-width: 359px) { .proto-two, .proto-three { grid-template-columns: minmax(0, 1fr); } }
 .proto-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
 .proto-row-actions { display: flex; gap: var(--space-3); }
 .proto-row-actions > .rb-button { flex: 1; }
@@ -92,7 +95,10 @@
 .proto-convo__name { font-size: var(--fs-lg); font-weight: var(--fw-semibold); }
 .proto-convo__book { font-size: var(--fs-sm); color: var(--color-accent-text); overflow-wrap: anywhere; }
 .proto-convo__last { font-size: var(--fs-body-sm); color: var(--color-muted-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.proto-convo__time { align-self: flex-start; padding-top: 4px; font-size: 10px; color: var(--color-muted-text); flex-shrink: 0; }
+.proto-convo__meta { align-self: stretch; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 6px; padding: 4px 0 2px; flex-shrink: 0; }
+.proto-convo__time { font-size: 10px; color: var(--color-muted-text); }
+.proto-convo__meta .rb-count-badge { box-shadow: none; }
+.proto-convo--unread .proto-convo__last { color: var(--color-ink); font-weight: var(--fw-semibold); }
 .proto-trust { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-sm); color: var(--color-muted-text); }
 
 /* ---------- Chat (Figma 06) ---------- */

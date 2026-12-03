@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Icon, type IconName } from './Icon';
+import { trNode } from '../i18n';
 
 export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
   children: ReactNode;
@@ -25,7 +26,7 @@ export function Button({
       onClick={isDisabled ? undefined : onClick}
     >
       {loading ? <span className="rb-spinner" aria-hidden="true" /> : icon ? <Icon name={icon} size={18} color="currentColor" /> : null}
-      <span>{children}</span>
+      <span>{trNode(children)}</span>
     </button>
   );
 }

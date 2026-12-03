@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 const COVER_COLORS = ['#08646A', '#394F8F', '#699DB7', '#7A4E8C', '#9B673F'];
 
 function hashIndex(s: string, n: number): number {
@@ -19,7 +20,7 @@ export function BookCover({ title, coverUrl, size = 'md' }: BookCoverProps) {
     return <img className={`rb-cover rb-cover--${size}`} src={coverUrl} alt={`Cover of ${title}`} loading="lazy" />;
   }
   return (
-    <div className={`rb-cover rb-cover--${size} rb-cover--placeholder`} style={{ background: COVER_COLORS[hashIndex(title, COVER_COLORS.length)] }} role="img" aria-label={`No cover photo · ${title}`}>
+    <div className={`rb-cover rb-cover--${size} rb-cover--placeholder`} style={{ background: COVER_COLORS[hashIndex(title, COVER_COLORS.length)] }} role="img" aria-label={t('No cover photo · {title}', { title })}>
       <span>{title}</span>
       <b>ReBook</b>
     </div>

@@ -28,6 +28,7 @@ export type { PageHeaderProps } from './PageHeader';
 export { BookCover } from './BookCover';
 export type { BookCoverProps } from './BookCover';
 export { MockNotice } from './MockNotice';
+export { LanguageSetting } from './LanguageSetting';
 export type { MockNoticeProps } from './MockNotice';
 export { TradeStatusIndicator, TRADE_STATUS_META } from './TradeStatusIndicator';
 export type { TradeStatusIndicatorProps } from './TradeStatusIndicator';

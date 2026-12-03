@@ -18,7 +18,7 @@
 擁有features/billing/、services/billing.ts及config/fees.ts。收的是上架費，不是買書付款。
 
 - SellerFeesPage：待上架商品、費用涵蓋內容、示範費率、金額、付款後才公開、返回修改及繼續付款。沒有正式金額，單一設定暫NT$10並標示待確認，不散落硬編碼。
-- CheckoutPage：訂單編號、書名、上架費與TWD、模擬服務提示、確認／取消；不收真卡號、CVV或銀行資料。提供成功／失敗／取消測試情境與processing按鈕狀態。
+- CheckoutPage：訂單編號、書名、上架費與TWD、模擬服務提示、確認／取消；練習刷卡表單只接受測試卡號（4242…成功、4000…0002 被拒），卡片與帳單地址不儲存、不送出；另有取消付款與 processing 按鈕狀態。
 - PaymentResultPage：成功／失敗／取消／待處理／已付待發布重試；BillingHistoryPage：目前賣家的訂單與交易結果，不顯示他人訂單。
 - quote取5的草稿，金額由fees算；createOrder驗本人、demoVerified與revision，不信任頁面輸入金額。已有成功／待處理訂單先重用或正確提示，避免連按新增。
 - simulatePayment只能把本人的有效訂單轉合法狀態；成功結果不可被失敗重試覆蓋。成功後呼叫5的publishPaidDraft，失敗不發布；發布出錯只重試發布，不能再次付款。

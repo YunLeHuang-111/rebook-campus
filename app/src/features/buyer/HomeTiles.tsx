@@ -3,6 +3,7 @@
  * 圖示依截圖重繪（實心深棕；Popular 火焰用 build_design.py 色票 orange #ED9362）。
  */
 import type { ReactNode } from 'react';
+import { t } from '../../i18n';
 
 const INK = '#7A5232';
 const ORANGE = '#ED9362';
@@ -79,7 +80,7 @@ export function HomeTile({ icon, label, href, navigate, size }: TileProps) {
       }}
     >
       <span className="buyer-tile__icon">{icon}</span>
-      <span className="buyer-tile__label">{label}</span>
+      <span className="buyer-tile__label">{t(label)}</span>
     </a>
   );
 }
@@ -95,14 +96,14 @@ interface SectionHeadingProps {
 export function HomeSectionHeading({ id, title, seeAllHref, navigate }: SectionHeadingProps) {
   return (
     <div className="buyer-home-section__heading">
-      <h2 id={id}>{title}</h2>
+      <h2 id={id}>{t(title)}</h2>
       <a
         href={seeAllHref}
         className="buyer-see-all"
-        aria-label={`See all: ${title}`}
+        aria-label={t('See all: {title}', { title: t(title) })}
         onClick={(e) => { e.preventDefault(); navigate(seeAllHref); }}
       >
-        See All <span aria-hidden="true">›</span>
+        {t('See All')} <span aria-hidden="true">›</span>
       </a>
     </div>
   );

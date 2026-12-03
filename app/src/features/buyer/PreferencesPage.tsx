@@ -3,6 +3,7 @@ import { isVerified, type PageDeps, type User } from '../../contracts';
 import { Badge, Button, Chip, Icon, SelectField, TextField, VERIFICATION_LABEL } from '../../ui';
 import { COLLEGES, departmentsOf, getDepartment } from '../../reference/nccu';
 import { INTEREST_OPTIONS, loadPreferences, savePreferences } from './preferences';
+import { t, tr } from '../../i18n';
 
 export interface PreferencesPageProps extends PageDeps { returnTo?: string }
 
@@ -59,14 +60,14 @@ export function PreferencesPage({ services, navigate, returnTo }: PreferencesPag
   return (
     <div className="buyer-page onb-page">
       <div className="onb-topbar">
-        <button type="button" className="rb-icon-button" aria-label="Back" onClick={() => navigate(next)}><Icon name="back" /></button>
+        <button type="button" className="rb-icon-button" aria-label={t('Back')} onClick={() => navigate(next)}><Icon name="back" /></button>
         <Button variant="text" onClick={() => navigate(next)}>Skip for now</Button>
       </div>
-      <div className="onb-progress" aria-label="Step 2 of 2"><span /><span /></div>
+      <div className="onb-progress" aria-label={t('Step 2 of 2')}><span /><span /></div>
 
       <header className="onb-heading">
-        <h1>Make it your bookshelf</h1>
-        <p>Choose your department and interests. We’ll help you find books for your next class.</p>
+        <h1>{t('Make it your bookshelf')}</h1>
+        <p>{t('Choose your department and interests. We’ll help you find books for your next class.')}</p>
       </header>
       {me && (
         <Badge tone={isVerified(me.verificationStatus) ? 'neutral' : 'warning'} icon="shield">
@@ -76,7 +77,7 @@ export function PreferencesPage({ services, navigate, returnTo }: PreferencesPag
 
       {canRename && (
         <section className="onb-section" aria-labelledby="onb-name">
-          <div className="onb-section__heading"><h2 id="onb-name">Your name</h2><span>Shown to buyers &amp; sellers</span></div>
+          <div className="onb-section__heading"><h2 id="onb-name">{t('Your name')}</h2><span>{t('Shown to buyers & sellers')}</span></div>
           <TextField
             label="Display name" hideLabel value={name} onChange={(v) => { setName(v); setNameError(undefined); }} maxLength={NAME_MAX}
             placeholder="e.g. Doris Huang" autoComplete="name" error={nameError}
@@ -86,9 +87,9 @@ export function PreferencesPage({ services, navigate, returnTo }: PreferencesPag
       )}
 
       <section className="onb-section" aria-labelledby="onb-dept">
-        <div className="onb-section__heading"><h2 id="onb-dept">Your department</h2><span>Select one</span></div>
-        <SelectField label="College 學院" value={college} onChange={(v) => { setCollege(v); setDepartment(''); }} options={COLLEGES.map((c) => ({ value: c.id, label: c.name }))} />
-        <div className="onb-chips" role="radiogroup" aria-label="Department">
+        <div className="onb-section__heading"><h2 id="onb-dept">{t('Your department')}</h2><span>{t('Select one')}</span></div>
+        <SelectField label="College" value={college} onChange={(v) => { setCollege(v); setDepartment(''); }} options={COLLEGES.map((c) => ({ value: c.id, label: c.name }))} />
+        <div className="onb-chips" role="radiogroup" aria-label={t('Department')}>
           {departmentsOf(college).map((d) => (
             <Chip key={d.id} selected={department === d.id} onClick={() => setDepartment(department === d.id ? '' : d.id)}>{d.name}</Chip>
           ))}
@@ -96,7 +97,7 @@ export function PreferencesPage({ services, navigate, returnTo }: PreferencesPag
       </section>
 
       <section className="onb-section" aria-labelledby="onb-int">
-        <div className="onb-section__heading"><h2 id="onb-int">What are you looking for?</h2><span>Select any</span></div>
+        <div className="onb-section__heading"><h2 id="onb-int">{t('What are you looking for?')}</h2><span>{t('Select any')}</span></div>
         <div className="onb-chips">
           {INTEREST_OPTIONS.map((o) => <Chip key={o.id} selected={interests.includes(o.id)} onClick={() => toggle(o.id)}>{o.label}</Chip>)}
         </div>
@@ -104,9 +105,9 @@ export function PreferencesPage({ services, navigate, returnTo }: PreferencesPag
 
       <div className="onb-hint">
         <Icon name="cap" size={33} />
-        <p>Class essentials. New discoveries.<br />Change your preferences anytime.</p>
+        <p>{t('Class essentials. New discoveries.')}<br />{t('Change your preferences anytime.')}</p>
       </div>
-      {error && <p className="rb-field__error" role="alert">{error}</p>}
+      {error && <p className="rb-field__error" role="alert">{tr(error)}</p>}
       <Button fullWidth loading={saving} onClick={() => { void finish(); }}>Explore books</Button>
     </div>
   );

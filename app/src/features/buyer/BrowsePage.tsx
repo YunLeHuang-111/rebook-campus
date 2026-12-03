@@ -7,6 +7,7 @@ import { goBack } from './nav';
 import { bookPath, departmentPath } from './paths';
 import { mostListedCourses, shelvesForDepartment } from './shelf';
 import { useListings } from './useListings';
+import { t } from '../../i18n';
 
 export interface BrowsePageProps extends PageDeps { collection?: string }
 
@@ -42,7 +43,7 @@ export function BrowsePage({ services, navigate, collection = 'all' }: BrowsePag
             <SelectField label="College" value={college} onChange={setCollege} placeholder="All colleges" options={COLLEGES.map((c) => ({ value: c.id, label: c.name }))} />
             <SelectField label="Sort" value={sort} onChange={(v) => setSort(v as Sort)} options={[{ value: 'newest', label: 'Newest' }, { value: 'priceAsc', label: 'Price: low to high' }, { value: 'priceDesc', label: 'Price: high to low' }]} />
           </div>
-          {load.state === 'done' && <p className="buyer-hint" aria-live="polite">{sorted.length} books</p>}
+          {load.state === 'done' && <p className="buyer-hint" aria-live="polite">{t(sorted.length === 1 ? '{n} book' : '{n} books', { n: sorted.length })}</p>}
           {load.state === 'done' && sorted.length === 0 && <EmptyState title="No books here yet" actionLabel="Sell a book" onAction={() => navigate('/sell')} />}
           {sorted.length > 0 && (
             <ul className="rb-shelf">{sorted.map((l) => <BookTile key={l.id} listing={l} href={bookPath(l.id)} navigate={navigate} />)}</ul>
@@ -52,7 +53,7 @@ export function BrowsePage({ services, navigate, collection = 'all' }: BrowsePag
 
       {kind === 'required' && load.state === 'done' && (
         <>
-          <p className="buyer-hint">Books for required courses, by department. Only departments whose required list we’ve entered are shown.</p>
+          <p className="buyer-hint">{t('Books for required courses, by department. Only departments whose required list we’ve entered are shown.')}</p>
           {REQUIRED_COURSES.map((r) => {
             const dept = getDepartment(r.departmentId);
             const shelves = shelvesForDepartment(r.departmentId, load.listings).required.filter((s) => s.items.length > 0);
@@ -61,7 +62,7 @@ export function BrowsePage({ services, navigate, collection = 'all' }: BrowsePag
               <section key={r.departmentId} className="buyer-section" aria-label={dept.name}>
                 <div className="buyer-section__heading">
                   <h2>{dept.name}</h2>
-                  <a className="buyer-link" href={departmentPath(dept.id)} onClick={(e) => { e.preventDefault(); navigate(departmentPath(dept.id)); }}>See all ›</a>
+                  <a className="buyer-link" href={departmentPath(dept.id)} onClick={(e) => { e.preventDefault(); navigate(departmentPath(dept.id)); }}>{t('See all')} ›</a>
                 </div>
                 {shelves.map((s) => <CourseShelfSection key={s.key} shelf={s} navigate={navigate} />)}
               </section>
@@ -72,7 +73,7 @@ export function BrowsePage({ services, navigate, collection = 'all' }: BrowsePag
 
       {kind === 'popular' && load.state === 'done' && (
         <>
-          <p className="buyer-hint">“Popular” here means the courses with the most books listed right now — not views or sales.</p>
+          <p className="buyer-hint">{t('“Popular” here means the courses with the most books listed right now — not views or sales.')}</p>
           {mostListedCourses(load.listings).map((s) => (
             <CourseShelfSection key={s.key} shelf={s} navigate={navigate} subtitle={getDepartment(s.departmentId)?.name} />
           ))}

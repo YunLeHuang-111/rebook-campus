@@ -132,6 +132,16 @@
   font-size: var(--fs-xs); font-weight: var(--fw-medium); color: var(--color-muted-text);
 }
 .rb-bottom-nav__tab--active { color: var(--color-ink); }
+.rb-bottom-nav__icon { position: relative; display: inline-flex; }
+.rb-bottom-nav__badge { position: absolute; top: -5px; left: calc(100% - 10px); }
+
+/* 數字徽章（未讀數） */
+.rb-count-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+  background: var(--color-danger); color: #fff; box-shadow: 0 0 0 2px var(--color-white);
+  font-size: 11px; font-weight: var(--fw-semibold); line-height: 1; font-variant-numeric: tabular-nums;
+}
 
 /* ---------- Book cover (preview.html .book) ---------- */
 .rb-cover { flex-shrink: 0; display: block; object-fit: cover; box-shadow: var(--shadow-cover); background: var(--color-line); }
@@ -196,3 +206,13 @@
 .rb-card--field .rb-field__control:focus-within { border-color: var(--color-brand); box-shadow: 0 0 0 1px var(--color-brand); }
 .rb-card--field .rb-field__control--error { background: var(--color-danger-soft); border-color: var(--color-danger); }
 .rb-badge { align-self: flex-start; }
+
+/* ---------- 語言設定（我的頁面） ---------- */
+.rb-lang-setting { display: flex; flex-direction: column; gap: var(--space-2); }
+.rb-lang-setting__title { font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--color-ink); }
+.rb-lang-setting__options { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: var(--radius-button); background: var(--color-field); }
+.rb-lang-setting__option {
+  min-height: 44px; border: 0; border-radius: calc(var(--radius-button) - 2px); background: transparent; cursor: pointer;
+  font: inherit; font-size: var(--fs-body-sm); font-weight: var(--fw-medium); color: var(--color-muted-text);
+}
+.rb-lang-setting__option.is-active { background: var(--color-white); color: var(--color-ink); font-weight: var(--fw-semibold); box-shadow: 0 1px 3px rgba(109, 71, 42, .18); }

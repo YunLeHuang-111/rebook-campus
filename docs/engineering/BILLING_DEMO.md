@@ -6,7 +6,7 @@
 
 1. 刊登預覽呼叫 catalog `submitForPayment`，資料驗證通過後草稿變成 `pendingPayment`。
 2. `/seller/fees?draftId=…` 讀取本人草稿與 FeeQuote。金額由 config 設定，不接受頁面傳入任意金額。
-3. `/checkout/:orderId` 顯示訂單與三個展示情境：成功、失敗、取消。不收卡號、CVV 或銀行資料。
+3. `/checkout/:orderId` 顯示訂單、練習刷卡表單（持卡人、卡號、到期日、安全碼、帳單地址）與「取消付款」。測試卡決定結果：成功或被拒；取消付款另有按鈕。練習刷卡表單（4 號，2026-12-03）：只接受測試卡號 4242 4242 4242 4242（成功）與 4000 0000 0000 0002（被拒），其他號碼一律擋下；卡號、到期日、安全碼與帳單地址只留在頁面記憶體，不儲存、不送出、關閉自動填入，也不會扣款。 規則在 `src/features/billing/mockCard.ts`。
 4. 成功時 billing 將訂單記為 `succeeded`，接著呼叫 catalog `publishPaidDraft`。
 5. `/payment/:orderId/result` 顯示付款／發布結果。已付款但發布失敗時可重試發布，不會再建立付款。
 6. `/billing` 只列目前身分的訂單；失敗／取消訂單可回費用頁建立新訂單。

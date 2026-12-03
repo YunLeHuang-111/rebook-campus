@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { paths, type FeeOrder, type Listing, type BillingHistoryPageProps } from '../../contracts';
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, PageHeader, formatShortId, formatTwd } from '../../ui';
+import { locale, t } from '../../i18n';
 
 type Row = { order: FeeOrder; listing: Listing | null };
 type Load = { state: 'loading' } | { state: 'error'; message: string; code: string } | { state: 'done'; rows: Row[] };
+/** label 是英文原文，Badge 顯示時自動翻譯 */
 const STATUS: Record<FeeOrder['status'], { label: string; tone: 'neutral' | 'warning' | 'success' | 'danger' }> = {
   pending: { label: 'Pending', tone: 'warning' },
   processing: { label: 'Processing', tone: 'warning' },
@@ -40,9 +42,9 @@ export function BillingHistoryPage({ services, navigate }: BillingHistoryPagePro
           {load.rows.map(({ order, listing }) => (
             <li key={order.id}>
               <Card tone="field">
-                <div className="bill-order__top"><Badge tone={STATUS[order.status].tone}>{STATUS[order.status].label}</Badge><time dateTime={order.createdAt}>{new Date(order.createdAt).toLocaleDateString()}</time></div>
-                <h2 className="bill-book">{listing?.title ?? 'Listing unavailable'}</h2>
-                <p className="bill-muted">{formatTwd(order.amountTwd)} · {order.currency} · Order <span title={order.id}>{formatShortId(order.id)}</span></p>
+                <div className="bill-order__top"><Badge tone={STATUS[order.status].tone}>{STATUS[order.status].label}</Badge><time dateTime={order.createdAt}>{new Date(order.createdAt).toLocaleDateString(locale())}</time></div>
+                <h2 className="bill-book">{listing?.title ?? t('Listing unavailable')}</h2>
+                <p className="bill-muted">{formatTwd(order.amountTwd)} · {order.currency} · {t('Order')} <span title={order.id}>{formatShortId(order.id)}</span></p>
                 <Button variant="secondary" fullWidth onClick={() => navigate(paths.paymentResult(order.id))}>View payment result</Button>
               </Card>
             </li>

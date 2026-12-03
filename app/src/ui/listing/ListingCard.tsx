@@ -6,6 +6,7 @@ import { formatTwd } from '../format';
 import { displayNameOf } from '../people';
 import { conditionSummary } from './condition';
 import { CourseUseLine } from './CourseUseLine';
+import { t } from '../../i18n';
 
 export interface ListingCardProps {
   listing: Listing;
@@ -43,17 +44,17 @@ export function ListingCard({ listing, href, navigate, matchedUse, mismatch, foo
         }}
       >
         <TradeStatusIndicator status={listing.tradeStatus} variant="rail" />
-        <BookCover title={listing.title || 'Untitled'} coverUrl={listing.coverUrl} size="md" />
+        <BookCover title={listing.title || t('Untitled')} coverUrl={listing.coverUrl} size="md" />
         <div className="rb-card-listing__info">
-          <h3 className="rb-card-listing__title">{listing.title || 'Untitled draft'}</h3>
-          <p className="rb-card-listing__meta">{listing.edition || 'Edition not set'} · {seller}</p>
+          <h3 className="rb-card-listing__title">{listing.title || t('Untitled draft')}</h3>
+          <p className="rb-card-listing__meta">{listing.edition || t('Edition not set')} · {seller}</p>
           {shown ? (
             <CourseUseLine use={shown} matched={Boolean(matchedUse)} />
           ) : (
-            <p className="rb-card-listing__meta rb-unknown">Teacher &amp; course not provided</p>
+            <p className="rb-card-listing__meta rb-unknown">{t('Teacher & course not provided')}</p>
           )}
-          {mismatch && <p className="rb-card-listing__warn" role="note">No single course record matches all filters</p>}
-          {others > 0 && <p className="rb-card-listing__meta">+{others} more course record{others > 1 ? 's' : ''}</p>}
+          {mismatch && <p className="rb-card-listing__warn" role="note">{t('No single course record matches all filters')}</p>}
+          {others > 0 && <p className="rb-card-listing__meta">{t(others > 1 ? '+{n} more course records' : '+{n} more course record', { n: others })}</p>}
           <p className="rb-card-listing__meta">{conditionSummary(listing)}</p>
           <p className="rb-card-listing__price">{formatTwd(listing.priceTwd)}</p>
         </div>

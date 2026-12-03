@@ -8,6 +8,7 @@ import {
 } from '../../ui';
 import { validateForPublish, type PublishErrors } from './validation';
 import './seller.css';
+import { t, tr } from '../../i18n';
 
 /**
  * Listing editor (Figma 07 · Sell a book), persisted through the catalog service.
@@ -119,7 +120,7 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
       if (!alive) return;
       setLoading(false);
       if (!r.ok) { setLoadError(r.error); return; }
-      if (r.data.publicationStatus === 'published') { setLoadError({ code: 'CONFLICT', message: 'This listing is already published and cannot be edited here.' }); return; }
+      if (r.data.publicationStatus === 'published') { setLoadError({ code: 'CONFLICT', message: t('This listing is already published and cannot be edited here.') }); return; }
       setForm(fromListing(r.data));
       setRevision(r.data.revision);
     });
@@ -134,11 +135,11 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (!file.type.startsWith('image/')) { setCoverError('Choose an image file.'); return; }
+    if (!file.type.startsWith('image/')) { setCoverError(t('Choose an image file.')); return; }
     if (file.size > MAX_COVER_BYTES) { setCoverError(`Image is too large (max ${MAX_COVER_BYTES / 1024} KB in this demo).`); return; }
     const reader = new FileReader();
     reader.onload = () => { setCoverError(undefined); set('coverUrl', String(reader.result)); };
-    reader.onerror = () => setCoverError('Could not read this image.');
+    reader.onerror = () => setCoverError(t('Could not read this image.'));
     reader.readAsDataURL(file);
   }
 
@@ -150,18 +151,18 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
     if (!chapter) return;
     const remaining = 5 - chapter.photoUrls.length;
     if (files.length > remaining) {
-      setChapterPhotoErrors((all) => ({ ...all, [index]: `You can add ${remaining} more photo${remaining === 1 ? '' : 's'} to this chapter.` }));
+      setChapterPhotoErrors((all) => ({ ...all, [index]: t(remaining === 1 ? 'You can add {n} more photo to this chapter.' : 'You can add {n} more photos to this chapter.', { n: remaining }) }));
       return;
     }
     const invalid = files.find((file) => !file.type.startsWith('image/') || file.size > MAX_CHAPTER_PHOTO_BYTES);
     if (invalid) {
-      setChapterPhotoErrors((all) => ({ ...all, [index]: invalid.type.startsWith('image/') ? `Each chapter photo must be ${MAX_CHAPTER_PHOTO_BYTES / 1024} KB or smaller.` : 'Choose image files only.' }));
+      setChapterPhotoErrors((all) => ({ ...all, [index]: invalid.type.startsWith('image/') ? t('Each chapter photo must be {n} KB or smaller.', { n: MAX_CHAPTER_PHOTO_BYTES / 1024 }) : t('Choose image files only.') }));
       return;
     }
     const read = (file: File) => new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(String(reader.result));
-      reader.onerror = () => reject(new Error('Could not read one of the photos.'));
+      reader.onerror = () => reject(new Error(t('Could not read one of the photos.')));
       reader.readAsDataURL(file);
     });
     try {
@@ -169,7 +170,7 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
       setChapterPhotoErrors((all) => { const next = { ...all }; delete next[index]; return next; });
       setChapter(index, { photoUrls: [...chapter.photoUrls, ...urls] });
     } catch {
-      setChapterPhotoErrors((all) => ({ ...all, [index]: 'Could not read one of the photos.' }));
+      setChapterPhotoErrors((all) => ({ ...all, [index]: t('Could not read one of the photos.') }));
     }
   }
 
@@ -192,7 +193,7 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
     setRevision(r.data.revision);
     if (kind === 'preview') navigate(`/sell/${encodeURIComponent(r.data.id)}/preview`);
     else if (!draftId) navigate(paths.editDraft(r.data.id));
-    else setNotice(`Draft saved · revision ${r.data.revision}`);
+    else setNotice(t('Draft saved · revision {n}', { n: r.data.revision }));
   }
 
   if (loading) return <div className="proto-page"><LoadingState label="Loading draft…" /></div>;
@@ -210,24 +211,24 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
   return (
     <div className="proto-page">
       <header className="proto-sell-header">
-        <h1>{draftId ? 'Edit draft' : 'Sell a book'}</h1>
+        <h1>{t(draftId ? 'Edit draft' : 'Sell a book')}</h1>
         <Icon name="book" size={30} />
       </header>
-      <p className="proto-sub">Your next chapter starts with someone else.</p>
+      <p className="proto-sub">{t('Your next chapter starts with someone else.')}</p>
 
       {errorList.length > 0 && (
         <div className="proto-summary-errors" role="alert" tabIndex={-1} ref={summaryRef}>
-          <p>Fix {errorList.length} item{errorList.length > 1 ? 's' : ''} before preview:</p>
-          <ul>{[...new Set(errorList)].slice(0, 8).map((m) => <li key={m}>{m}</li>)}</ul>
+          <p>{t(errorList.length > 1 ? 'Fix {n} items before preview:' : 'Fix {n} item before preview:', { n: errorList.length })}</p>
+          <ul>{[...new Set(errorList)].slice(0, 8).map((m) => <li key={m}>{tr(m)}</li>)}</ul>
         </div>
       )}
 
       <div className="proto-photos">
-        <div className="proto-photos__preview"><BookCover title={form.title || 'New book'} coverUrl={form.coverUrl} size="md" /></div>
+        <div className="proto-photos__preview"><BookCover title={form.title || t('New book')} coverUrl={form.coverUrl} size="md" /></div>
         <label className="proto-photos__add">
           <Icon name="plus" size={24} />
-          <strong>{form.coverUrl ? 'Change cover photo' : 'Add cover photo'}</strong>
-          <span className="proto-hint">Cover &amp; edition page · max {MAX_COVER_BYTES / 1024} KB</span>
+          <strong>{t(form.coverUrl ? 'Change cover photo' : 'Add cover photo')}</strong>
+          <span className="proto-hint">{t('Cover & edition page · max {n} KB', { n: MAX_COVER_BYTES / 1024 })}</span>
           <input type="file" accept="image/*" className="sr-only" onChange={onCover} />
         </label>
       </div>
@@ -240,23 +241,23 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
       </div>
       <TextField label="Author (optional)" value={form.author} onChange={(v) => set('author', v)} maxLength={100} error={err('author')} />
       <div className="proto-textarea">
-        <label htmlFor="sell-desc">Description (optional)</label>
+        <label htmlFor="sell-desc">{t('Description (optional)')}</label>
         <textarea id="sell-desc" value={form.description} maxLength={2000} onChange={(e) => set('description', e.target.value)} aria-invalid={err('description') ? true : undefined} />
-        {err('description') && <p className="proto-error">{err('description')}</p>}
+        {err('description') && <p className="proto-error">{tr(err('description'))}</p>}
       </div>
 
       {/* 老師用書紀錄 */}
       <section className="proto-section" aria-labelledby="sell-course">
         <div className="proto-section__heading">
-          <h2 id="sell-course">Teacher &amp; course use</h2>
+          <h2 id="sell-course">{t('Teacher & course use')}</h2>
           <span className="proto-hint">{form.courses.length}/10</span>
         </div>
-        <p className="proto-hint">Which teacher used this edition, in which ROC academic year and semester? You report this as the seller — buyers will see “Seller-reported”. Don’t guess.</p>
-        {err('courseUses') && <p className="proto-error" role="alert">{err('courseUses')}</p>}
+        <p className="proto-hint">{t('Which teacher used this edition, in which ROC academic year and semester? You report this as the seller — buyers will see “Seller-reported”. Don’t guess.')}</p>
+        {err('courseUses') && <p className="proto-error" role="alert">{tr(err('courseUses'))}</p>}
         {form.courses.map((c, i) => (
           <div className="proto-block" key={c.key}>
             <div className="proto-block__head">
-              <p>Course record {i + 1}</p>
+              <p>{t('Course record {n}', { n: i + 1 })}</p>
               {form.courses.length > 1 && (
                 <Button variant="text" onClick={() => set('courses', form.courses.filter((_, j) => j !== i))}>Remove</Button>
               )}
@@ -269,7 +270,7 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
               <SelectField label="Semester" value={c.semester} onChange={(v) => setCourse(i, { semester: v as Semester })} placeholder="Choose" options={(['first', 'second', 'summer'] as Semester[]).map((s) => ({ value: s, label: SEMESTER_LABEL[s] }))} error={err(`course.${i}.semester`)} />
             </div>
             <TextField label="Source note (optional)" value={c.sourceNote} onChange={(v) => setCourse(i, { sourceNote: v })} maxLength={200} placeholder="e.g. listed on the syllabus" />
-            <p className="proto-hint">Edition: {form.edition.trim() || '— set the edition above'} (always the same as this copy)</p>
+            <p className="proto-hint">{t('Edition: {edition} (always the same as this copy)', { edition: form.edition.trim() || t('— set the edition above') })}</p>
           </div>
         ))}
         {form.courses.length < 10 && <Button variant="secondary" icon="plus" onClick={() => set('courses', [...form.courses, newCourse()])}>Add another course record</Button>}
@@ -278,8 +279,8 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
       {/* 逐章書況 */}
       <section className="proto-section" aria-labelledby="sell-chapters">
         <div className="proto-section__heading">
-          <h2 id="sell-chapters">Chapter condition</h2>
-          <a className="buyer-link" href="/condition-guide" onClick={(e) => { e.preventDefault(); navigate('/condition-guide'); }}>Guide</a>
+          <h2 id="sell-chapters">{t('Chapter condition')}</h2>
+          <a className="buyer-link" href="/condition-guide" onClick={(e) => { e.preventDefault(); navigate('/condition-guide'); }}>{t('Guide')}</a>
         </div>
         <div className="proto-two">
           <SelectField
@@ -288,12 +289,12 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
           />
           <TextField label="Total chapters" value={form.totalChapters} onChange={(v) => set('totalChapters', v.replace(/[^\d]/g, ''))} inputMode="numeric" maxLength={3} error={err('totalChapters')} hint={form.disclosure === 'complete' ? 'Required' : 'Optional'} />
         </div>
-        {err('chapters') && <p className="proto-error" role="alert">{err('chapters')}</p>}
-        <p className="proto-hint">Chapters you don’t describe are shown to buyers as “Unknown”, never as clean.</p>
+        {err('chapters') && <p className="proto-error" role="alert">{tr(err('chapters'))}</p>}
+        <p className="proto-hint">{t('Chapters you don’t describe are shown to buyers as “Unknown”, never as clean.')}</p>
         {form.chapters.map((c, i) => (
           <div className="proto-block" key={c.key}>
             <div className="proto-block__head">
-              <p>Chapter {c.chapterNumber || '?'}</p>
+              <p>{t('Chapter {n}', { n: c.chapterNumber || '?' })}</p>
               <Button variant="text" onClick={() => set('chapters', form.chapters.filter((_, j) => j !== i))}>Remove</Button>
             </div>
             <div className="proto-two">
@@ -308,21 +309,21 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
             <TextField label="Details (optional)" value={c.noteText} onChange={(v) => setChapter(i, { noteText: v })} maxLength={1000} error={err(`chapter.${i}.noteText`)} placeholder="e.g. pencil notes on 6 pages" />
           <div className="seller-photo-field">
             <label className="rb-button rb-button--secondary">
-              Add chapter photos ({c.photoUrls.length}/5)
+              {t('Add chapter photos ({n}/5)', { n: c.photoUrls.length })}
               <input className="sr-only" type="file" accept="image/*" multiple onChange={(e) => void onChapterPhotos(i, e)} />
             </label>
             {c.photoUrls.length > 0 && (
-              <ul className="seller-photo-thumbs" aria-label={`Chapter ${c.chapterNumber || '?'} photos`}>
+              <ul className="seller-photo-thumbs" aria-label={t('Chapter {n} photos', { n: c.chapterNumber || '?' })}>
                 {c.photoUrls.map((url, photoIndex) => (
                   <li key={`${photoIndex}-${url.slice(-16)}`}>
-                    <img src={url} alt={`Chapter ${c.chapterNumber || '?'} condition ${photoIndex + 1}`} />
-                    <button type="button" aria-label={`Remove chapter photo ${photoIndex + 1}`} onClick={() => setChapter(i, { photoUrls: c.photoUrls.filter((_, j) => j !== photoIndex) })}>×</button>
+                    <img src={url} alt={t('Chapter {n} condition {i}', { n: c.chapterNumber || '?', i: photoIndex + 1 })} />
+                    <button type="button" aria-label={t('Remove chapter photo {i}', { i: photoIndex + 1 })} onClick={() => setChapter(i, { photoUrls: c.photoUrls.filter((_, j) => j !== photoIndex) })}>×</button>
                   </li>
                 ))}
               </ul>
             )}
             {chapterPhotoErrors[i] && <p className="proto-error" role="alert">{chapterPhotoErrors[i]}</p>}
-            <p className="proto-hint">Up to 5 photos per chapter · max {MAX_CHAPTER_PHOTO_BYTES / 1024} KB each. Saved in this browser.</p>
+            <p className="proto-hint">{t('Up to 5 photos per chapter · max {n} KB each. Saved in this browser.', { n: MAX_CHAPTER_PHOTO_BYTES / 1024 })}</p>
           </div>
           </div>
         ))}
@@ -338,33 +339,33 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
               const add: ChapterRowForm[] = [];
               for (let n = 1; n <= total; n++) if (!have.has(n)) add.push(newChapter(n));
               set('chapters', [...form.chapters, ...add].sort((a, b) => (intOrNaN(a.chapterNumber) || 999) - (intOrNaN(b.chapterNumber) || 999)));
-            }}>Add chapters 1–{intOrNaN(form.totalChapters)}</Button>
+            }}>{t('Add chapters 1–{n}', { n: intOrNaN(form.totalChapters) })}</Button>
           )}
         </div>
       </section>
 
       <section className="proto-section" aria-labelledby="sell-defects">
-        <h2 id="sell-defects">Other defects</h2>
+        <h2 id="sell-defects">{t('Other defects')}</h2>
         <label className="proto-check">
           <input type="checkbox" checked={form.noKnownDefects} onChange={(e) => set('noKnownDefects', e.target.checked)} />
-          No known defects
+          {t('No known defects')}
         </label>
         {!form.noKnownDefects && (
           <div className="proto-textarea">
-            <label htmlFor="sell-defects-text">List defects, one per line</label>
-            <textarea id="sell-defects-text" value={form.defectsText} onChange={(e) => set('defectsText', e.target.value)} placeholder="e.g. Cover corner bent" aria-invalid={err('defects') ? true : undefined} />
+            <label htmlFor="sell-defects-text">{t('List defects, one per line')}</label>
+            <textarea id="sell-defects-text" value={form.defectsText} onChange={(e) => set('defectsText', e.target.value)} placeholder={t('e.g. Cover corner bent')} aria-invalid={err('defects') ? true : undefined} />
           </div>
         )}
-        {err('defects') && <p className="proto-error">{err('defects')}</p>}
-        <p className="proto-meta-row"><Icon name="pin" size={20} /> NCCU campus pickup · arrange in chat</p>
+        {err('defects') && <p className="proto-error">{tr(err('defects'))}</p>}
+        <p className="proto-meta-row"><Icon name="pin" size={20} /> {t('NCCU campus pickup · arrange in chat')}</p>
       </section>
 
       <MockNotice title="Publishing needs a listing fee">
-        <p>Preview checks your listing. It goes public only after the listing fee is paid (role 6, mock payment). The trade light is set later from your profile.</p>
+        <p>{t('Preview checks your listing. It goes public only after the listing fee is paid (mock payment). The trade light is set later from your profile.')}</p>
       </MockNotice>
 
       <div className="proto-sticky-actions">
-        {serverError && <p className="proto-error" role="alert">{serverError}</p>}
+        {serverError && <p className="proto-error" role="alert">{tr(serverError)}</p>}
         {notice && <p className="proto-hint" role="status">{notice}</p>}
         <div className="proto-row-actions">
           <Button variant="secondary" loading={saving === 'draft'} disabled={saving !== null} onClick={() => save('draft')}>Save draft</Button>

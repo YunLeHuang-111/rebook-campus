@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon } from './Icon';
+import { tr } from '../i18n';
 
 export interface PageHeaderProps {
   title: string;
@@ -11,7 +12,9 @@ export interface PageHeaderProps {
   trailing?: ReactNode;
 }
 
-export function PageHeader({ title, onBack, backLabel = 'Back', variant = 'nav', trailing }: PageHeaderProps) {
+export function PageHeader({ title: rawTitle, onBack, backLabel: rawBack = 'Back', variant = 'nav', trailing }: PageHeaderProps) {
+  const title = tr(rawTitle);
+  const backLabel = tr(rawBack);
   if (variant === 'large') {
     return (
       <header className="rb-page-header rb-page-header--large">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { isVerified, type AuthService, type User } from '../contracts';
 import { Badge, Button, Card, SelectField, VERIFICATION_LABEL } from '../ui';
 import { getNccuAuth, resetAllDemoData } from './services';
+import { t, tr } from '../i18n';
 
 interface Props {
   auth: AuthService;
@@ -30,7 +31,7 @@ export function DemoIdentityPanel({ auth, users, onChanged, navigate }: Props) {
   }, [auth, nccu]);
 
   const options = [
-    ...(nccuUser ? [{ value: nccuUser.id, label: `${nccuUser.displayName} (you) — ${VERIFICATION_LABEL[nccuUser.verificationStatus]}` }] : []),
+    ...(nccuUser ? [{ value: nccuUser.id, label: `${nccuUser.displayName} ${t('(you)')} — ${VERIFICATION_LABEL[nccuUser.verificationStatus]}` }] : []),
     ...users.filter((u) => u.id !== nccuUser?.id).map((u) => ({ value: u.id, label: `${u.displayName} — ${VERIFICATION_LABEL[u.verificationStatus]}` })),
   ];
 
@@ -39,15 +40,15 @@ export function DemoIdentityPanel({ auth, users, onChanged, navigate }: Props) {
     setError(undefined);
     const r = await auth.selectDemoUser(id);
     setBusy(false);
-    if (!r.ok) { setError(r.error.message); return; }
+    if (!r.ok) { setError(tr(r.error.message)); return; }
     setCurrent(r.data);
     onChanged();
   }
 
   return (
-    <Card tone="field" as="section" aria-label="Demo identity">
+    <Card tone="field" as="section" aria-label={t('Demo identity')}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <p style={{ fontSize: 13, fontWeight: 600 }}>Demo identity (same browser only)</p>
+        <p style={{ fontSize: 13, fontWeight: 600 }}>{t('Demo identity (same browser only)')}</p>
         <SelectField
           label="Act as"
           value={current?.id ?? ''}
@@ -57,13 +58,13 @@ export function DemoIdentityPanel({ auth, users, onChanged, navigate }: Props) {
           options={options}
         />
         <Button variant="secondary" icon="mail" onClick={() => navigate('/verify')}>
-          {nccu ? 'Sign in with NCCU email (Figma 01 → 02)' : 'Try sign-up flow (Figma 01 → 02)'}
+          {t(nccu ? 'Sign in with NCCU email' : 'Try the sign-up flow')}
         </Button>
         {nccuUser && (
-          <Button variant="text" onClick={() => { void nccu?.signOutNccu().then(() => window.location.assign('/')); }}>Sign out {nccuUser.email}</Button>
+          <Button variant="text" onClick={() => { void nccu?.signOutNccu().then(() => window.location.assign('/')); }}>{t('Sign out {email}', { email: nccuUser.email })}</Button>
         )}
         <Button variant="text" onClick={() => {
-          if (window.confirm('Reset all demo drafts, chats and identity in this browser?')) { void resetAllDemoData().then(() => window.location.assign('/')); }
+          if (window.confirm(t('Reset all demo drafts, chats and identity in this browser?'))) { void resetAllDemoData().then(() => window.location.assign('/')); }
         }}>Reset demo data</Button>
         {current && (
           <Badge tone={isVerified(current.verificationStatus) ? 'success' : 'warning'} icon="shield">

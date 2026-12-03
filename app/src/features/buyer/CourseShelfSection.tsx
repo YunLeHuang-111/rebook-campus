@@ -1,6 +1,7 @@
 import { BookTile } from '../../ui';
 import { bookPath } from './paths';
 import type { CourseShelf } from './shelf';
+import { t } from '../../i18n';
 
 /** 一門課一列：課名＋本數，書籍橫向陳列。 */
 export function CourseShelfSection({ shelf, navigate, subtitle }: { shelf: CourseShelf; navigate: (p: string) => void; subtitle?: string }) {
@@ -9,7 +10,7 @@ export function CourseShelfSection({ shelf, navigate, subtitle }: { shelf: Cours
     <section className="buyer-shelf" aria-labelledby={id}>
       <div className="buyer-shelf__heading">
         <h3 id={id}>{shelf.courseName}</h3>
-        <span className="buyer-hint">{subtitle ? `${subtitle} · ` : ''}{shelf.items.length} book{shelf.items.length === 1 ? '' : 's'}</span>
+        <span className="buyer-hint">{subtitle ? `${t(subtitle)} · ` : ''}{t(shelf.items.length === 1 ? '{n} book' : '{n} books', { n: shelf.items.length })}</span>
       </div>
       <ul className="rb-shelf rb-shelf--row">
         {shelf.items.map(({ listing, use }) => (
