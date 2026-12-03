@@ -24,7 +24,7 @@ npm run verify     # typecheck + vitest + 5 號自檢
 | src/App.tsx、src/main.tsx、src/app/ | 4：路由、服務組合（catalog／chat 用 5 號服務；billing 用本機 mock；auth 依環境設定切換）；`app/demoShelf.ts` 依科系示範書 |
 | src/ui/、src/styles/ | 4：共用元件、tokens（docs/ux/COMPONENT_API.md） |
 | src/features/buyer/ | 4：Home／Search／BookDetail／ConditionGuide |
-| src/contracts.ts | **5**（4 號只加了選填 `department`，標「4 號提議」待 5 確認） |
+| src/contracts.ts | **5**（已確認選填 `CourseUse.department`，支援科系陳列與篩選；不影響精準搜尋條件） |
 | src/stubs/ | 4：示範 auth；`authBilling.ts` 裡舊 billing stub 尚保留但 App 不再使用 |
 | src/prototypes/ | 4：驗證流程等設計原型；刊登／個人／聊天正式頁已由 features 路由 |
 | src/features/seller、chat，src/services/catalog、chat、storage，src/fixtures | 5：刊登、個人刊登管理、聊天室 |

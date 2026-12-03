@@ -47,7 +47,7 @@ export interface CatalogOptions {
   storage?: ScopedStorage;
   now?: () => Date;
   newId?: (prefix: string) => string;
-  /** 4 號補充：首次寫入／重設時使用的示範商品；預設 getDemoListings（自檢沿用預設） */
+  /** App 可注入額外示範商品；首次寫入／重設使用，預設 getDemoListings。 */
   seedListings?: () => Listing[];
 }
 

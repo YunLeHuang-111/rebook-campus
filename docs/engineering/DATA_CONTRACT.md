@@ -20,6 +20,8 @@ namespace 已登記：`catalog`、`chat`（5）、`auth`、`billing`（6）、`u
 | `AppError.fields?` | VALIDATION_ERROR 時附 `{field, message}[]`，field 用點路徑如 `courseUses.0.teacherName` | 表單需逐欄顯示錯誤 |
 | `Listing.priceTwd` | `number \| null`，草稿未填為 null；published 保證正整數 | 草稿可不完整 |
 | `CourseUse.academicYear`／`semester` | 允許 null，草稿未填時使用；published 保證有值 | 草稿中的老師用書可能只填一半 |
+| `CourseUse.department`／`CourseUseInput.department` | 選填科系代碼；`saveDraft` trim 並轉小寫後保存非空值，缺值維持未知 | 向後相容地支援學院／科系陳列與篩選，不更動老師用書精準搜尋條件；5 號 2026-12-03 確認 |
+| `CatalogOptions.seedListings` | 選填示範商品工廠；未提供時沿用 `getDemoListings` | App 展示需要增補依科系商品，但 5 號自檢與預設 fixtures 保持原樣；5 號 2026-12-03 確認 |
 | `CatalogService.submitForPayment(draftId, expectedRevision)` | 新方法：預覽確認後跑完整驗證，草稿轉 pendingPayment，再導向 6 的上架費頁 | 契約沒有指定誰把草稿轉成待付款；發布狀態由 catalog 管理 |
 | `Listing.coverUrl` | `string \| null`，null 用共用 placeholder（4 提供） | 區分「沒封面」與空字串 |
 | `Listing.noKnownDefects` | 新欄位；發布時需「勾無已知瑕疵且 defects 空」或「未勾且至少一項」 | 契約要求明確選無瑕疵，`string[]` 空陣列無法區分沒填 |

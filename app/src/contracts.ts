@@ -110,7 +110,7 @@ export interface CourseUse {
   sourceType: CourseUseSource;
   sourceNote: string;
   /**
-   * 契約補充（4 號提議，待 5 號確認）：選填，開課科系代碼（見 reference/nccu.ts 的 DEPARTMENTS id，例如 econ、mis）。
+   * 5 號於 2026-12-03 確認：選填，開課科系代碼（見 reference/nccu.ts 的 DEPARTMENTS id，例如 econ、mis）。
    * 用於依科系陳列與學院／科系篩選；未填代表科系未知，不影響精準搜尋規則。
    */
   department?: string;
@@ -304,7 +304,7 @@ export interface CourseUseInput {
   academicYear: number | null;
   semester: Semester | null;
   sourceNote: string;
-  /** 契約補充（4 號提議）：選填，同 CourseUse.department */
+  /** 選填，開課科系代碼；由服務 trim 並轉為小寫後保存。 */
   department?: string;
 }
 

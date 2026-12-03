@@ -33,7 +33,7 @@
 | 型別 | 欄位與規則 |
 | --- | --- |
 | User | id、displayName、email（虛構）、verificationStatus: unverified／demoVerified；沒有真實 verified |
-| CourseUse | id、teacherName、courseName、academicYear: number（民國學年度，例如115）、semester: first／second／summer、edition、sourceType: sellerReported／demo、sourceNote；同本書可對應多筆 |
+| CourseUse | id、teacherName、courseName、academicYear: number（民國學年度，例如115）、semester: first／second／summer、edition、sourceType: sellerReported／demo、sourceNote、department?: string（選填科系代碼）；同本書可對應多筆 |
 | ChapterCondition | chapterNumber: 正整數、chapterTitle、highlighting: none／some／heavy、exercises: blank／partial／completed、notes: none／some／heavy、noteText、photoUrls: string[] |
 | Listing | id、sellerId、title、author、edition、priceTwd（正整數書價）、description、coverUrl、courseUses: CourseUse[]、chapterConditions: ChapterCondition[]、chapterDisclosure: complete／partial／unknown、totalChapters: 正整數或null、defects: string[]、tradeStatus: available／reserved／sold、publicationStatus: draft／pendingPayment／published、revision: number、createdAt、updatedAt |
 | VerificationChallenge | id、userId、email、expiresAt、resendAfter、attemptsRemaining、status: pending／expired／completed；不收證件 |
@@ -82,6 +82,8 @@
 ## 搜尋、交易及付款規則
 
 搜尋文字 trim、不分大小寫；多個篩選是 AND。老師＋課程＋學年＋學期＋版次必須匹配同一筆 CourseUse，不能把兩筆紀錄的欄位拼成假的精準結果。沒有老師／課程目錄時用示範目錄，未知項可標「未提供」，不預設任何老師。
+
+`CourseUse.department` 是選填顯示／篩選欄位，不屬於老師用書精準搜尋條件。新增或篩科系時，必須以同一筆 `CourseUse` 為單位；缺值代表科系未知。App 組合 catalog 時可用 `CatalogOptions.seedListings` 注入額外展示商品；未提供時仍使用服務預設 fixtures。5 號於 2026-12-03 確認此向後相容補充。
 
 交易燈號放商品卡最左側、書封左邊，詳情主區左側也顯示。綠 available、黃 reserved、紅 sold；必須搭配文字或圖示，不能用顏色當唯一資訊。開聊天不自動變黃，只有賣家明確設保留；本次 UI 允許 available↔reserved、available／reserved→sold，sold 為終態，重上架列後續。黃可詢問但提示保留中；紅不開新對話，原對話可讀且可詢問售後。
 
