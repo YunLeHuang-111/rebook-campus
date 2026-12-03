@@ -51,6 +51,8 @@
 .rb-chapter__levels { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .rb-level { display: inline-flex; gap: 4px; align-items: center; padding: 3px 8px; border-radius: var(--radius-card); background: var(--color-field); font-size: var(--fs-sm); color: var(--color-muted-text); }
 .rb-level dt::after { content: ':'; }
+:lang(zh) .rb-level dt::after { content: '：'; }
+:lang(zh) .rb-level { gap: 0; }
 .rb-level dd { margin: 0; }
 .rb-level--on { background: var(--color-card); color: var(--color-ink); font-weight: var(--fw-semibold); }
 .rb-level--unknown { border: 1px dashed var(--color-muted); font-style: italic; }

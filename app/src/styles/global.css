@@ -57,3 +57,6 @@ a { color: var(--color-accent-text); }
   font-size: var(--fs-xs); font-weight: var(--fw-medium);
   background: var(--status-reserved-soft); color: var(--status-reserved-text);
 }
+
+/* 再點一次底部分頁時，標題接收焦點但不畫框（滑鼠／觸控） */
+.app-main h1[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }

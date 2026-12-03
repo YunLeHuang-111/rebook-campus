@@ -166,3 +166,30 @@
 .onb-chips .rb-chip { width: 100%; padding: 6px 8px; line-height: 1.25; }
 .onb-hint { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4); background: var(--color-card); border-radius: var(--radius-card); font-size: var(--fs-body-sm); }
 .buyer-your-dept { display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch-target); color: var(--color-accent-text); font-weight: var(--fw-medium); font-size: var(--fs-body-sm); text-decoration: none; }
+
+/* ---------- 收藏、通知、隱私權（4 號 2026-12-03） ---------- */
+.buyer-bell { position: relative; }
+.buyer-bell__badge { position: absolute; top: 2px; right: 0; }
+.buyer-summary { position: relative; }
+.buyer-fav {
+  align-self: flex-start; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; margin-left: auto; border: 1px solid var(--color-line); border-radius: 999px;
+  background: var(--color-white); cursor: pointer; transition: transform .12s ease;
+}
+.buyer-fav:active { transform: scale(.92); }
+.buyer-fav--on { border-color: var(--color-brand); background: var(--color-field); }
+.buyer-fav-missing { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: 1px dashed var(--color-line); border-radius: var(--radius-card); color: var(--color-muted-text); font-size: var(--fs-body-sm); }
+.buyer-notices { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.buyer-notice { display: flex; align-items: center; gap: var(--space-3); padding: 12px 0; border-bottom: 1px solid var(--color-line); color: inherit; text-decoration: none; }
+.buyer-notice:focus-visible { outline: 2px solid var(--color-focus); }
+.buyer-notice__icon { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 999px; background: var(--color-field); color: var(--color-brand); }
+.buyer-notice__icon--favoriteSold { background: var(--status-sold-soft, var(--color-field)); color: var(--color-danger); }
+.buyer-notice__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.buyer-notice__kind { font-size: var(--fs-sm); color: var(--color-muted-text); }
+.buyer-notice__title { font-size: var(--fs-body); color: var(--color-ink); overflow-wrap: anywhere; }
+.buyer-notice--new .buyer-notice__title { font-weight: var(--fw-semibold); }
+.buyer-notice--new .buyer-notice__kind::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 999px; background: var(--color-danger); vertical-align: 1px; }
+.buyer-notice__time { align-self: flex-start; padding-top: 4px; font-size: 10px; color: var(--color-muted-text); flex-shrink: 0; }
+.buyer-privacy { line-height: 1.6; }
+.buyer-privacy h2 { margin: var(--space-2) 0 var(--space-1); font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--color-ink); }
+.buyer-privacy ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; color: var(--color-ink); }

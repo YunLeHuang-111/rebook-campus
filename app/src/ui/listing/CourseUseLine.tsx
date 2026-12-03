@@ -1,19 +1,20 @@
 import type { CourseUse } from '../../contracts';
 import { Badge } from '../Badge';
 import { departmentLabel, formatAcademicTerm } from '../format';
+import { t, tRecord } from '../../i18n';
 
 /** 來源只說「賣家填報／示範資料」，絕不寫成老師官方指定。 */
-export const SOURCE_LABEL: Record<CourseUse['sourceType'], string> = {
+export const SOURCE_LABEL: Record<CourseUse['sourceType'], string> = tRecord({
   sellerReported: 'Seller-reported',
   demo: 'Demo data',
-};
+});
 
 export function teacherText(u: CourseUse): string {
-  return u.teacherName.trim() || 'Teacher not provided';
+  return u.teacherName.trim() || t('Teacher not provided');
 }
 
 export function courseText(u: CourseUse): string {
-  return u.courseName.trim() || 'Course not provided';
+  return u.courseName.trim() || t('Course not provided');
 }
 
 interface Props {
@@ -36,21 +37,21 @@ export function CourseUseLine({ use, variant = 'compact', matched }: Props) {
         <p className="rb-course__term">{departmentLabel(use.department)}</p>
         <p className="rb-course__badges">
           <Badge tone="info">{SOURCE_LABEL[use.sourceType]}</Badge>
-          {matched && <Badge tone="success" icon="check">Exact match</Badge>}
+          {matched && <Badge tone="success" icon="check">{t('Exact match')}</Badge>}
         </p>
       </div>
     );
   }
   return (
     <div className={['rb-course', 'rb-course--full', matched && 'rb-course--matched'].filter(Boolean).join(' ')}>
-      {matched && <Badge tone="success" icon="check">Matches your search</Badge>}
+      {matched && <Badge tone="success" icon="check">{t('Matches your search')}</Badge>}
       <dl className="rb-dl">
-        <div><dt>Teacher</dt><dd className={use.teacherName.trim() ? undefined : 'rb-unknown'}>{teacherText(use)}</dd></div>
-        <div><dt>Department</dt><dd className={use.department?.trim() ? undefined : 'rb-unknown'}>{departmentLabel(use.department)}</dd></div>
-        <div><dt>Course</dt><dd className={use.courseName.trim() ? undefined : 'rb-unknown'}>{courseText(use)}</dd></div>
-        <div><dt>Term</dt><dd>{formatAcademicTerm(use.academicYear, use.semester)}</dd></div>
-        <div><dt>Edition</dt><dd>{use.edition || 'Not provided'}</dd></div>
-        <div><dt>Source</dt><dd>{SOURCE_LABEL[use.sourceType]}{use.sourceNote ? ` — ${use.sourceNote}` : ''}</dd></div>
+        <div><dt>{t('Teacher')}</dt><dd className={use.teacherName.trim() ? undefined : 'rb-unknown'}>{teacherText(use)}</dd></div>
+        <div><dt>{t('Department')}</dt><dd className={use.department?.trim() ? undefined : 'rb-unknown'}>{departmentLabel(use.department)}</dd></div>
+        <div><dt>{t('Course')}</dt><dd className={use.courseName.trim() ? undefined : 'rb-unknown'}>{courseText(use)}</dd></div>
+        <div><dt>{t('Term')}</dt><dd>{formatAcademicTerm(use.academicYear, use.semester)}</dd></div>
+        <div><dt>{t('Edition')}</dt><dd>{use.edition || t('Not provided')}</dd></div>
+        <div><dt>{t('Source')}</dt><dd>{SOURCE_LABEL[use.sourceType]}{use.sourceNote ? ` — ${use.sourceNote}` : ''}</dd></div>
       </dl>
     </div>
   );

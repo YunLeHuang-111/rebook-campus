@@ -7,10 +7,10 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import type { PageDeps, Services } from './contracts';
 import {
-  BookDetailPage, BrowsePage, ConditionGuidePage, DepartmentPage, DepartmentsPage, HomePage, PreferencesPage, SearchPage, loadPreferences,
+  BookDetailPage, BrowsePage, ConditionGuidePage, DepartmentPage, DepartmentsPage, FavoritesPage, HomePage, NotificationsPage, PreferencesPage, PrivacyPage, SearchPage, loadPreferences,
 } from './features/buyer';
 import { ListingFormPage, ListingPreviewPage, ListingSuccessPage, ProfilePage } from './features/seller';
-import { ChatPage, InboxPage } from './features/chat';
+import { ChatPage, InboxPage, useUnreadTotal } from './features/chat';
 import { BillingHistoryPage, CheckoutPage, PaymentResultPage, SellerFeesPage } from './features/billing';
 import { VerifyEmailPage, VerifyCodePage, VerifyResultPage } from './features/auth';
 import { BottomNav, type NavTab } from './ui';
@@ -22,6 +22,7 @@ import { useLocationPath } from './app/useLocation';
 import { SERVICE_MODE } from './app/services';
 import { AUTH_MODE } from './app/authConfig';
 import { listDemoUsers } from './services/auth';
+import { t, useLang } from './i18n';
 
 interface RenderArgs {
   deps: PageDeps;
@@ -47,6 +48,9 @@ const PAGES: Record<RouteName, ((a: RenderArgs) => ReactNode) | null> = {
   departments: (a) => <DepartmentsPage {...a.deps} />,
   department: (a) => <DepartmentPage {...a.deps} departmentId={a.params.departmentId} />,
   preferences: (a) => <PreferencesPage {...a.deps} returnTo={a.returnTo} />,
+  favorites: (a) => <FavoritesPage {...a.deps} />,
+  notifications: (a) => <NotificationsPage {...a.deps} />,
+  privacy: (a) => <PrivacyPage {...a.deps} />,
   sell: (a) => sellGate(a, '/sell', 'Sell a book', <ListingFormPage {...a.deps} search={a.search} />),
   sellEdit: (a) => sellGate(a, `/sell/${encodeURIComponent(a.params.draftId)}/edit`, 'Edit draft', <ListingFormPage {...a.deps} search={a.search} draftId={a.params.draftId} />),
   sellPreview: (a) => <ListingPreviewPage {...a.deps} draftId={a.params.draftId} />,
@@ -66,6 +70,7 @@ const PAGES: Record<RouteName, ((a: RenderArgs) => ReactNode) | null> = {
 const PAGE_TITLE: Record<RouteName, string> = {
   home: 'Home', search: 'Search', bookDetail: 'Book details', conditionGuide: 'Condition guide',
   browse: 'All Courses', browseCollection: 'Courses', departments: 'Departments', department: 'Department', preferences: 'Preferences',
+  favorites: 'My favorites', notifications: 'Notifications', privacy: 'Privacy notice',
   sell: 'Sell a book', sellEdit: 'Edit draft', sellPreview: 'Preview listing', sellSuccess: 'Listing published', profile: 'My profile',
   inbox: 'Messages', chat: 'Chat',
   verifyEmail: 'Verify email', verifyCode: 'Enter code', verifyResult: 'Verification result',
@@ -76,6 +81,7 @@ const PAGE_TITLE: Record<RouteName, string> = {
 const NAV_TAB: Record<RouteName, NavTab | null | 'hidden'> = {
   home: 'home', search: 'search', bookDetail: 'home', conditionGuide: 'home',
   browse: 'home', browseCollection: 'home', departments: 'home', department: 'home', preferences: 'hidden',
+  favorites: 'profile', notifications: 'home', privacy: 'hidden',
   sell: 'sell', sellEdit: 'sell', sellPreview: 'sell', sellSuccess: 'sell', profile: 'profile', inbox: 'chat', chat: 'hidden',
   verifyEmail: 'hidden', verifyCode: 'hidden', verifyResult: 'hidden',
   sellerFees: 'sell', checkout: 'hidden', paymentResult: 'sell', billing: 'profile',
@@ -83,9 +89,11 @@ const NAV_TAB: Record<RouteName, NavTab | null | 'hidden'> = {
 
 export function App({ services }: { services: Services }) {
   const [path, navigate] = useLocationPath();
+  useLang(); // 切換語言時整個殼層重新渲染
   const [sessionKey, setSessionKey] = useState(0); // bump to re-mount pages after identity change
   const route: MatchedRoute | null = useMemo(() => matchRoute(path), [path]);
   const deps: PageDeps = useMemo(() => ({ services, navigate }), [services, navigate]);
+  const unread = useUnreadTotal(services, `${path}#${sessionKey}`); // 聊聊分頁的未讀數
 
   let content: ReactNode;
   let tab: NavTab | null | 'hidden' = null;
@@ -114,7 +122,7 @@ export function App({ services }: { services: Services }) {
   return (
     <div className="app-frame">
       {SERVICE_MODE !== 'live' && (
-        <p className="app-stub-banner" role="note">{AUTH_MODE === 'nccu' ? 'NCCU email sign-in · demo listings & mock payment · 示範資料' : 'Demo data · sign-in & payment simulation · 示範資料'}</p>
+        <p className="app-stub-banner" role="note">{t(AUTH_MODE === 'nccu' ? 'NCCU email sign-in · demo listings & mock payment' : 'Demo data · sign-in & payment simulation')}</p>
       )}
       <main className="app-main" key={`${path}#${sessionKey}`}>
         {content}
@@ -122,7 +130,7 @@ export function App({ services }: { services: Services }) {
           <DemoIdentityPanel auth={services.auth} users={listDemoUsers()} onChanged={() => setSessionKey((k) => k + 1)} navigate={navigate} />
         )}
       </main>
-      {tab !== 'hidden' && <BottomNav active={tab} navigate={navigate} />}
+      {tab !== 'hidden' && <BottomNav active={tab} navigate={navigate} badges={{ chat: unread }} />}
     </div>
   );
 }

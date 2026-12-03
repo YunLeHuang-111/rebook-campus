@@ -1,5 +1,6 @@
 import { useId, type InputHTMLAttributes } from 'react';
 import { Icon, type IconName } from './Icon';
+import { tr } from '../i18n';
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> {
   label: string;
@@ -23,11 +24,12 @@ export function TextField({
   const describedBy = [error && `${inputId}-err`, hint && `${inputId}-hint`].filter(Boolean).join(' ') || undefined;
   return (
     <div className={['rb-field', disabled && 'rb-field--disabled', className].filter(Boolean).join(' ')}>
-      <label htmlFor={inputId} className={hideLabel ? 'sr-only' : 'rb-field__label'}>{label}</label>
+      <label htmlFor={inputId} className={hideLabel ? 'sr-only' : 'rb-field__label'}>{tr(label)}</label>
       <div className={['rb-field__control', `rb-field__control--${shape}`, error && 'rb-field__control--error'].filter(Boolean).join(' ')}>
         {icon && <Icon name={icon} size={20} />}
         <input
           {...rest}
+          placeholder={tr(rest.placeholder)}
           id={inputId}
           value={value}
           disabled={disabled}
@@ -36,8 +38,8 @@ export function TextField({
           onChange={(e) => onChange(e.target.value)}
         />
       </div>
-      {hint && !error && <p id={`${inputId}-hint`} className="rb-field__hint">{hint}</p>}
-      {error && <p id={`${inputId}-err`} className="rb-field__error" role="alert">{error}</p>}
+      {hint && !error && <p id={`${inputId}-hint`} className="rb-field__hint">{tr(hint)}</p>}
+      {error && <p id={`${inputId}-err`} className="rb-field__error" role="alert">{tr(error)}</p>}
     </div>
   );
 }

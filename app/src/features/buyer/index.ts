@@ -14,3 +14,6 @@ export type { DepartmentPageProps } from './DepartmentPage';
 export { PreferencesPage } from './PreferencesPage';
 export type { PreferencesPageProps } from './PreferencesPage';
 export { loadPreferences } from './preferences';
+export { FavoritesPage } from './FavoritesPage';
+export { NotificationsPage } from './NotificationsPage';
+export { PrivacyPage } from './PrivacyPage';

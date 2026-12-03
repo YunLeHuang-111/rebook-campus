@@ -6,6 +6,7 @@
 export type RouteName =
   // 4
   | 'home' | 'search' | 'bookDetail' | 'conditionGuide' | 'browse' | 'browseCollection' | 'departments' | 'department' | 'preferences'
+  | 'favorites' | 'notifications' | 'privacy'
   // 5
   | 'sell' | 'sellEdit' | 'sellPreview' | 'sellSuccess' | 'profile' | 'inbox' | 'chat'
   // 6
@@ -32,6 +33,10 @@ export const ROUTES: readonly RouteDef[] = [
   { name: 'departments', pattern: '/departments', owner: 4, exportName: 'DepartmentsPage' },
   { name: 'department', pattern: '/departments/:departmentId', owner: 4, exportName: 'DepartmentPage' },
   { name: 'preferences', pattern: '/onboarding/preferences', owner: 4, exportName: 'PreferencesPage' },
+  // 4 號 2026-12-03 新增：收藏、通知（首頁鈴鐺）、隱私權說明（登入頁連結）
+  { name: 'favorites', pattern: '/favorites', owner: 4, exportName: 'FavoritesPage' },
+  { name: 'notifications', pattern: '/notifications', owner: 4, exportName: 'NotificationsPage' },
+  { name: 'privacy', pattern: '/privacy', owner: 4, exportName: 'PrivacyPage' },
   { name: 'sell', pattern: '/sell', owner: 5, exportName: 'ListingFormPage' },
   // 5 號提議（contracts.ts paths.editDraft）：續編草稿
   { name: 'sellEdit', pattern: '/sell/:draftId/edit', owner: 5, exportName: 'ListingFormPage' },

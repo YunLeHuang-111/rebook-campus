@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
+import { t, tr, trNode } from '../i18n';
 
 interface ActionProps {
   actionLabel?: string;
@@ -17,8 +18,8 @@ export function EmptyState({ title, description, icon = 'book', actionLabel, onA
   return (
     <div className="rb-state" role="status">
       <span className="rb-state__icon"><Icon name={icon} size={28} /></span>
-      <p className="rb-state__title">{title}</p>
-      {description && <div className="rb-state__desc">{description}</div>}
+      <p className="rb-state__title">{tr(title)}</p>
+      {description && <div className="rb-state__desc">{trNode(description)}</div>}
       {actionLabel && onAction && <Button variant="secondary" onClick={onAction}>{actionLabel}</Button>}
     </div>
   );
@@ -35,9 +36,9 @@ export function ErrorState({ title = 'Something went wrong', message, code, acti
   return (
     <div className="rb-state rb-state--error" role="alert">
       <span className="rb-state__icon"><Icon name="alert" size={28} color="var(--color-danger)" /></span>
-      <p className="rb-state__title">{title}</p>
-      <p className="rb-state__desc">{message}</p>
-      {code && <p className="rb-state__code">Error code: {code}</p>}
+      <p className="rb-state__title">{tr(title)}</p>
+      <p className="rb-state__desc">{tr(message)}</p>
+      {code && <p className="rb-state__code">{t('Error code: {code}', { code })}</p>}
       {onAction && <Button variant="secondary" onClick={onAction}>{actionLabel}</Button>}
     </div>
   );
@@ -51,7 +52,7 @@ export function LoadingState({ label = 'Loading…' }: LoadingStateProps) {
   return (
     <div className="rb-state" role="status" aria-live="polite">
       <span className="rb-spinner rb-spinner--lg" aria-hidden="true" />
-      <p className="rb-state__desc">{label}</p>
+      <p className="rb-state__desc">{tr(label)}</p>
     </div>
   );
 }

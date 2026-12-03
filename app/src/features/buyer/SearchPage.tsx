@@ -8,6 +8,7 @@ import { COLLEGES, DEPARTMENTS, getCollege, getDepartment, requiredCoursesOf } f
 import { findMatchingCourseUse, hasCourseConditions, searchListings, type BuyerQuery } from './matching';
 import { bookPath } from './paths';
 import { parseSearchQuery, rememberLastQuery, searchPath } from './queryParams';
+import { t } from '../../i18n';
 
 export interface SearchPageProps extends PageDeps {
   /** location.search passed by App (e.g. "?teacher=…&year=115") */
@@ -79,15 +80,15 @@ function collectFacets(listings: Listing[]): Facets {
 function activeFilters(q: BuyerQuery): { key: keyof BuyerQuery | 'price'; label: string }[] {
   const out: { key: keyof BuyerQuery | 'price'; label: string }[] = [];
   if (q.keyword) out.push({ key: 'keyword', label: `“${q.keyword}”` });
-  if (q.college) out.push({ key: 'college', label: `College: ${getCollege(q.college)?.name ?? q.college}` });
-  if (q.department) out.push({ key: 'department', label: `Dept: ${departmentLabel(q.department)}` });
-  if (q.teacherName) out.push({ key: 'teacherName', label: `Teacher: ${q.teacherName}` });
-  if (q.courseName) out.push({ key: 'courseName', label: `Course: ${q.courseName}` });
-  if (q.academicYear !== undefined) out.push({ key: 'academicYear', label: `AY ${q.academicYear}` });
+  if (q.college) out.push({ key: 'college', label: t('College: {name}', { name: getCollege(q.college)?.name ?? q.college }) });
+  if (q.department) out.push({ key: 'department', label: t('Dept: {name}', { name: departmentLabel(q.department) }) });
+  if (q.teacherName) out.push({ key: 'teacherName', label: t('Teacher: {name}', { name: q.teacherName }) });
+  if (q.courseName) out.push({ key: 'courseName', label: t('Course: {name}', { name: q.courseName }) });
+  if (q.academicYear !== undefined) out.push({ key: 'academicYear', label: t('AY {year}', { year: q.academicYear }) });
   if (q.semester) out.push({ key: 'semester', label: SEMESTER_LABEL[q.semester] });
   if (q.edition) out.push({ key: 'edition', label: q.edition });
   if (q.minPrice !== undefined || q.maxPrice !== undefined) {
-    out.push({ key: 'price', label: `${formatTwd(q.minPrice ?? 0)} – ${q.maxPrice !== undefined ? formatTwd(q.maxPrice) : 'any'}` });
+    out.push({ key: 'price', label: `${formatTwd(q.minPrice ?? 0)} – ${q.maxPrice !== undefined ? formatTwd(q.maxPrice) : t('any')}` });
   }
   if (q.tradeStatus) out.push({ key: 'tradeStatus', label: TRADE_STATUS_META[q.tradeStatus].label });
   return out;
@@ -146,7 +147,7 @@ export function SearchPage({ services, navigate, search = '' }: SearchPageProps)
   return (
     <div className="buyer-page">
       <form className="buyer-search-header" role="search" onSubmit={apply}>
-        <button type="button" className="rb-icon-button" aria-label="Back to home" onClick={() => navigate('/')}>
+        <button type="button" className="rb-icon-button" aria-label={t('Back to home')} onClick={() => navigate('/')}>
           <Icon name="back" />
         </button>
         <TextField
@@ -166,21 +167,21 @@ export function SearchPage({ services, navigate, search = '' }: SearchPageProps)
 
       <form className="buyer-filters" onSubmit={apply} aria-labelledby="refine-heading">
         <div className="buyer-filters__heading">
-          <h2 id="refine-heading">Refine your search</h2>
+          <h2 id="refine-heading">{t('Refine your search')}</h2>
           <Button variant="text" onClick={() => setDraft(toDraft({}))}>Reset</Button>
         </div>
-        <p className="buyer-hint">Teacher and course are optional. When you fill several, they must match the <strong>same</strong> course record. Year and semester are shown on each book’s page.</p>
+        <p className="buyer-hint">{t('Teacher and course are optional. When you fill several, they must match the same course record. Year and semester are shown on each book’s page.')}</p>
 
         <div className="buyer-two">
           <SelectField
-            label="College 學院"
+            label="College"
             value={draft.college}
             onChange={(v) => setDraft((d) => ({ ...d, college: v, department: getDepartment(d.department)?.collegeId === v ? d.department : '' }))}
             placeholder="All colleges"
             options={COLLEGES.map((c) => ({ value: c.id, label: c.name }))}
           />
           <SelectField
-            label="Department 科系"
+            label="Department"
             value={draft.department}
             onChange={(v) => setDraft((d) => ({ ...d, department: v, college: getDepartment(v)?.collegeId ?? d.college }))}
             placeholder="All departments"
@@ -202,7 +203,7 @@ export function SearchPage({ services, navigate, search = '' }: SearchPageProps)
         <PriceRange min={draft.minPrice} max={draft.maxPrice} onChange={(min, max) => setDraft((d) => ({ ...d, minPrice: min, maxPrice: max }))} />
 
         <fieldset className="buyer-chips">
-          <legend>Trade status</legend>
+          <legend>{t('Trade status')}</legend>
           <Chip selected={draft.tradeStatus === ''} onClick={() => set('tradeStatus', '')}>Any</Chip>
           {(['available', 'reserved', 'sold'] as TradeStatus[]).map((s) => (
             <Chip key={s} selected={draft.tradeStatus === s} onClick={() => set('tradeStatus', s)}>{TRADE_STATUS_META[s].short}</Chip>
@@ -215,16 +216,16 @@ export function SearchPage({ services, navigate, search = '' }: SearchPageProps)
       <section aria-labelledby="results-heading" className="buyer-results">
         <div className="buyer-results__heading">
           <h2 id="results-heading" aria-live="polite">
-            {load.state === 'done' ? `${load.listings.length} book${load.listings.length === 1 ? '' : 's'} found` : 'Results'}
+            {load.state === 'done' ? t(load.listings.length === 1 ? '{n} book found' : '{n} books found', { n: load.listings.length }) : t('Results')}
           </h2>
           {filters.length > 0 && <Button variant="text" onClick={() => navigate('/search')}>Clear filters</Button>}
         </div>
 
         {filters.length > 0 && (
-          <ul className="buyer-active-filters" aria-label="Active filters">
+          <ul className="buyer-active-filters" aria-label={t('Active filters')}>
             {filters.map((f) => (
               <li key={f.key}>
-                <button type="button" onClick={() => removeFilter(f.key)} aria-label={`Remove filter ${f.label}`}>
+                <button type="button" onClick={() => removeFilter(f.key)} aria-label={t('Remove filter {label}', { label: f.label })}>
                   <span>{f.label}</span><Icon name="close" size={14} color="currentColor" />
                 </button>
               </li>
@@ -232,7 +233,7 @@ export function SearchPage({ services, navigate, search = '' }: SearchPageProps)
           </ul>
         )}
         {exact && load.state === 'done' && load.listings.length > 0 && (
-          <p className="buyer-hint">Showing books whose seller-reported course record matches every course filter. Sellers report this; it is not an official teacher list.</p>
+          <p className="buyer-hint">{t('Showing books whose seller-reported course record matches every course filter. Sellers report this; it is not an official teacher list.')}</p>
         )}
 
         {load.state === 'loading' && <LoadingState label="Searching…" />}
@@ -271,7 +272,7 @@ function PriceRange({ min, max, onChange }: { min: number; max: number; onChange
   return (
     <fieldset className="buyer-range">
       <legend className="buyer-range__heading">
-        <span>Price range</span>
+        <span>{t('Price range')}</span>
         <output>{formatTwd(min)} – {max >= PRICE_CEILING ? `${formatTwd(PRICE_CEILING)}+` : formatTwd(max)}</output>
       </legend>
       <div className="buyer-range__rails">
@@ -279,14 +280,14 @@ function PriceRange({ min, max, onChange }: { min: number; max: number; onChange
         <div className="buyer-range__fill" style={{ left: `calc(${left}% * .9 + 5%)`, right: `calc(${right}% * .9 + 5%)` }} />
         <input
           type="range" min={0} max={PRICE_CEILING} step={PRICE_STEP} value={min}
-          aria-label="Minimum price"
+          aria-label={t('Minimum price')}
           aria-valuetext={formatTwd(min)}
           onChange={(e) => onChange(Math.min(Number(e.target.value), max - PRICE_STEP), max)}
         />
         <input
           type="range" min={0} max={PRICE_CEILING} step={PRICE_STEP} value={max}
-          aria-label="Maximum price"
-          aria-valuetext={max >= PRICE_CEILING ? 'No maximum' : formatTwd(max)}
+          aria-label={t('Maximum price')}
+          aria-valuetext={max >= PRICE_CEILING ? t('No maximum') : formatTwd(max)}
           onChange={(e) => onChange(min, Math.max(Number(e.target.value), min + PRICE_STEP))}
         />
       </div>

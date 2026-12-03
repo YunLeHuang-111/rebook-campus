@@ -1,5 +1,6 @@
 /** Small shared presentation helpers used by the seller and chat features. */
 import './presentation.css';
+import { locale, t } from '../i18n';
 
 export function Avatar({ name, size = 48 }: { name: string; size?: number }) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -15,16 +16,16 @@ export function Avatar({ name, size = 48 }: { name: string; size?: number }) {
 
 export function formatListTime(iso: string, now = new Date()): string {
   const date = new Date(iso);
-  if (date.toDateString() === now.toDateString()) return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  if (date.toDateString() === now.toDateString()) return date.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', hour12: false });
   const days = Math.floor((now.getTime() - date.getTime()) / 86400000);
-  if (days <= 1) return '1d';
-  if (days < 7) return date.toLocaleDateString('en-US', { weekday: 'short' });
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  if (days <= 1) return t('1d');
+  if (days < 7) return date.toLocaleDateString(locale(), { weekday: 'short' });
+  return date.toLocaleDateString(locale(), { month: 'short', day: 'numeric' });
 }
 
 export function formatStamp(iso: string, now = new Date()): string {
   const date = new Date(iso);
-  const time = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  if (date.toDateString() === now.toDateString()) return `Today, ${time}`;
-  return `${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${time}`;
+  const time = date.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit', hour12: false });
+  if (date.toDateString() === now.toDateString()) return t('Today, {time}', { time });
+  return `${date.toLocaleDateString(locale(), { month: 'short', day: 'numeric' })}, ${time}`;
 }

@@ -44,3 +44,15 @@ Home／Search／Sell／Chat／Profile 由 App 渲染。隱藏：`/messages/:id`�
 ## 新增的 4 號路由（契約外，需同步 PARALLEL_CONTRACT）
 
 `/browse`、`/browse/:collection`（required｜popular）、`/departments`、`/departments/:departmentId`、`/onboarding/preferences`，皆屬 features/buyer。4 號為路由維護者，下次三人對契約時補進「路由與頁面 exports」表。
+
+## 2026-12-03 新增：收藏、通知、隱私權說明（4 號）
+
+| 路由 | 頁面 | 從哪裡進入 |
+| --- | --- | --- |
+| `/favorites` | FavoritesPage「我的收藏」 | 我的頁面 → 我的收藏（旁邊顯示收藏數） |
+| `/notifications` | NotificationsPage「通知」 | 首頁右上小鈴鐺（紅色數字＝未讀通知數） |
+| `/privacy` | PrivacyPage「隱私權說明」 | 登入頁信箱欄位下方的小字連結 |
+
+- **收藏**：書籍詳情頁標題右側的愛心按鈕（自己的書不顯示）。沒登入時按下會先去驗證，完成後回到這本書。收藏依使用者存在本機（`rebook.favorites.<使用者 ID>`），最多 200 本；已下架的書仍列在我的收藏，可自行移除。
+- **通知**：只有兩種——別人新上架的書、收藏的書已售出。第一次使用時把當下的書架當作基準，不會一次通知全部舊書。開首頁、開通知頁時檢查，首頁另外每 30 秒檢查一次；不是即時推播。開通知頁就把通知標成已讀。存在本機（`rebook.notices.<使用者 ID>`），最多保留 50 則。
+- **隱私權說明**：依目前程式實際的資料處理撰寫（信箱只用於驗證、示範資料存在瀏覽器、模擬付款不存卡片資料）。資料處理方式改變時要一起更新。

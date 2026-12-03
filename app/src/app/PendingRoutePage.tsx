@@ -1,5 +1,6 @@
 import { Button, EmptyState, MockNotice, PageHeader } from '../ui';
 import type { RouteOwner } from './routes';
+import { t } from '../i18n';
 
 interface Props {
   title: string;
@@ -22,18 +23,17 @@ export function PendingRoutePage({ title, owner, exportName, params, returnTo, n
   return (
     <>
       <PageHeader title={title} onBack={() => navigate('/')} backLabel="Back to home" />
-      <MockNotice title="Not built yet · 待完成">
+      <MockNotice title="Not built yet">
         <p>
-          This route belongs to role {owner} (<code>{exportName}</code> in <code>{OWNER_FEATURE[owner]}</code>).
-          The shell routes here correctly, but nothing on this page is processed yet.
+          {t('This route belongs to role {owner} ({name} in {feature}). The shell routes here correctly, but nothing on this page is processed yet.', { owner, name: exportName, feature: OWNER_FEATURE[owner] })}
         </p>
       </MockNotice>
       <EmptyState
         icon="info"
-        title={`${exportName} is pending`}
+        title={t('{name} is pending', { name: exportName })}
         description={
           <>
-            {paramText && <p>Route params: {paramText}</p>}
+            {paramText && <p>{t('Route params')}: {paramText}</p>}
             {returnTo && <p>returnTo (validated): {returnTo}</p>}
           </>
         }

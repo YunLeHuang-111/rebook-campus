@@ -25,6 +25,19 @@ function fill(label: string | RegExp, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
+/** 模擬刷卡表單：只用測試卡號 */
+async function payWithCard(number: string) {
+  await screen.findByLabelText('Card number');
+  fill('Name on card', 'Test Student');
+  fill('Card number', number);
+  fill('Expiry (MM/YY)', '12/99');
+  fill('Security code', '123');
+  fill('Address', 'No. 64, Sec. 2, Zhinan Rd.');
+  fill('City', 'Taipei');
+  fill('Postal code', '116');
+  await click(/^Pay .* \(simulated\)$/);
+}
+
 afterEach(() => {
   cleanup();
   localStorage.clear();
@@ -101,7 +114,13 @@ it('resumes an unverified draft, retries mock checkout and publication, then sea
   await screen.findByText('Payment cancelled');
   await click('Return to listing fee');
   await click(/Continue to checkout/);
-  await click('Simulate payment failure');
+  // 非測試卡號：表單擋下，不會送出付款
+  const tries = vi.spyOn(services.billing, 'simulatePayment');
+  await payWithCard('5555 5555 5555 4444');
+  await screen.findByText(/only accepts the test card numbers/);
+  expect(tries).not.toHaveBeenCalled();
+  tries.mockRestore();
+  await payWithCard('4000 0000 0000 0002');
   await screen.findByText('Payment failed');
   expect(data(await services.catalog.search(search))).toHaveLength(0);
   await click('Return to listing fee');
@@ -110,7 +129,7 @@ it('resumes an unverified draft, retries mock checkout and publication, then sea
   const publish = vi.spyOn(services.catalog, 'publishPaidDraft');
   publish.mockResolvedValueOnce({ ok: false, error: { code: 'STORAGE_ERROR', message: 'QA simulated write failure' } });
   const simulate = vi.spyOn(services.billing, 'simulatePayment');
-  await click('Simulate successful payment');
+  await payWithCard('4242 4242 4242 4242');
   await screen.findByText('Paid · publication pending');
   view.unmount();
   render(<App services={services} />);

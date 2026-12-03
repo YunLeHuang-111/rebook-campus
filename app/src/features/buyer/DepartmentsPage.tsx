@@ -5,6 +5,7 @@ import { goBack } from './nav';
 import { departmentPath } from './paths';
 import { countByDepartment } from './shelf';
 import { useListings } from './useListings';
+import { t } from '../../i18n';
 
 /** 全部學院與學士班科系（政大 114-2 教學單位清單）。 */
 export function DepartmentsPage({ services, navigate }: PageDeps) {
@@ -30,7 +31,7 @@ export function DepartmentsPage({ services, navigate }: PageDeps) {
           </ul>
         </section>
       ))}
-      <p className="buyer-hint">Source: NCCU 114-2 teaching-unit list (bachelor programs).</p>
+      <p className="buyer-hint">{t('Source: NCCU 114-2 teaching-unit list (bachelor programs).')}</p>
     </div>
   );
 }

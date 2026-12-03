@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { trNode } from '../i18n';
 
 export interface ChipProps {
   children: ReactNode;
@@ -17,7 +18,7 @@ export function Chip({ children, selected, onClick, disabled }: ChipProps) {
       disabled={disabled}
       onClick={onClick}
     >
-      {children}
+      {trNode(children)}
     </button>
   );
 }
