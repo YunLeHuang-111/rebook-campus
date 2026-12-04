@@ -6,7 +6,7 @@
 export type RouteName =
   // 4
   | 'home' | 'search' | 'bookDetail' | 'conditionGuide' | 'browse' | 'browseCollection' | 'departments' | 'department' | 'preferences'
-  | 'favorites' | 'notifications' | 'privacy' | 'demo'
+  | 'favorites' | 'notifications' | 'privacy' | 'demo' | 'profileEdit' | 'verifyPassword'
   // 5
   | 'sell' | 'sellEdit' | 'sellPreview' | 'sellSuccess' | 'profile' | 'inbox' | 'chat'
   // 6
@@ -39,6 +39,9 @@ export const ROUTES: readonly RouteDef[] = [
   { name: 'privacy', pattern: '/privacy', owner: 4, exportName: 'PrivacyPage' },
   // 展示用，網站上不放連結：切換示範帳號、重設示範資料
   { name: 'demo', pattern: '/demo', owner: 4, exportName: 'DemoPage' },
+  // 4 號 2026-12-04 新增：編輯個人檔案獨立成一頁（含改密碼）；驗證信箱後設定密碼
+  { name: 'profileEdit', pattern: '/profile/edit', owner: 4, exportName: 'ProfileEditPage' },
+  { name: 'verifyPassword', pattern: '/verify/password', owner: 4, exportName: 'SetPasswordPage' },
   { name: 'sell', pattern: '/sell', owner: 5, exportName: 'ListingFormPage' },
   // 5 號提議（contracts.ts paths.editDraft）：續編草稿
   { name: 'sellEdit', pattern: '/sell/:draftId/edit', owner: 5, exportName: 'ListingFormPage' },
@@ -106,7 +109,7 @@ export function safeReturnTo(candidate: string | null | undefined): string | und
   if (/[\u0000-\u001f]/.test(candidate)) return undefined;
   const match = matchRoute(candidate);
   if (!match) return undefined;
-  if (['verifyEmail', 'verifyCode', 'verifyResult', 'preferences'].includes(match.def.name)) return undefined;
+  if (['verifyEmail', 'verifyCode', 'verifyResult', 'verifyPassword', 'preferences'].includes(match.def.name)) return undefined;
   return candidate;
 }
 

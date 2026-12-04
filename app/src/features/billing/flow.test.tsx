@@ -94,6 +94,14 @@ it('resumes an unverified draft, retries mock checkout and publication, then sea
   await screen.findByText(/4 tries left/);
   fireEvent.paste(screen.getByLabelText('Digit 1'), { clipboardData: { getData: () => '123456' } });
   await click('Verify & continue');
+  // 驗證完信箱 → 設定密碼（之後用密碼登入）
+  await screen.findByRole('heading', { name: 'Set your password' });
+  fill('New password', 'short');
+  await click('Save password & continue');
+  await screen.findByText('Use at least 8 characters.');
+  fill('New password', 'books2026');
+  fill('Confirm new password', 'books2026');
+  await click('Save password & continue');
   await click('Skip for now');
   expect(window.location.pathname).toBe(preview);
   await click('Continue to listing fee');

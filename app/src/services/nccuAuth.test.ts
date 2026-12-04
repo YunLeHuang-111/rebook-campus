@@ -9,6 +9,9 @@ afterEach(() => { localStorage.clear(); vi.restoreAllMocks(); });
 /** 假的 Supabase auth：正確碼 654321；記錄寄出的信 */
 function fakeSupabase(opts: { rejectSignup?: boolean } = {}) {
   const sent: string[] = [];
+  const passwords = new Map<string, string>();
+  const metas = new Map<string, Record<string, unknown>>();
+  const passwordTries: string[] = [];
   let session: { user: Record<string, unknown> } | null = null;
   const user = (email: string, meta: Record<string, unknown> = {}) => ({ id: 'supa-user-1', email, email_confirmed_at: '2026-12-02T00:00:00Z', user_metadata: meta });
   const auth = {
@@ -19,18 +22,29 @@ function fakeSupabase(opts: { rejectSignup?: boolean } = {}) {
     },
     async verifyOtp({ email, token }: { email: string; token: string }) {
       if (token !== '654321') return { data: { user: null, session: null }, error: { code: 'otp_expired', status: 403, message: 'Token has expired or is invalid' } };
-      session = { user: user(email) };
+      session = { user: user(email, metas.get(email) ?? {}) };
       return { data: { user: session.user, session }, error: null };
     },
     async getSession() { return { data: { session }, error: null }; },
-    async updateUser({ data }: { data: Record<string, unknown> }) {
+    async updateUser({ data, password }: { data?: Record<string, unknown>; password?: string }) {
       if (!session) return { data: { user: null }, error: { message: 'no session' } };
-      session = { user: { ...session.user, user_metadata: { ...(session.user.user_metadata as object), ...data } } };
+      if (password !== undefined) {
+        if (password === passwords.get(session.user.email as string)) return { data: { user: null }, error: { code: 'same_password', status: 422, message: 'same' } };
+        passwords.set(session.user.email as string, password);
+      }
+      session = { user: { ...session.user, user_metadata: { ...(session.user.user_metadata as object), ...(data ?? {}) } } };
+      metas.set(session.user.email as string, session.user.user_metadata as Record<string, unknown>);
       return { data: { user: session.user }, error: null };
+    },
+    async signInWithPassword({ email, password }: { email: string; password: string }) {
+      passwordTries.push(email);
+      if (!passwords.has(email) || passwords.get(email) !== password) return { data: { user: null, session: null }, error: { code: 'invalid_credentials', status: 400, message: 'Invalid login credentials' } };
+      session = { user: user(email, metas.get(email) ?? {}) };
+      return { data: { user: session.user, session }, error: null };
     },
     async signOut() { session = null; return { error: null }; },
   };
-  return { auth: auth as unknown as SupabaseAuthLike, sent };
+  return { auth: auth as unknown as SupabaseAuthLike, sent, passwords, passwordTries };
 }
 
 function setup(opts?: { rejectSignup?: boolean }) {

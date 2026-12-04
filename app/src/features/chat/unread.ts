@@ -2,6 +2,7 @@
  * 未讀訊息（4 號，2026-12-03）。聊天服務契約沒有「已讀」欄位，所以由介面記錄
  * 「這個使用者在這段對話讀到哪一則」，存在本機 localStorage（每位使用者分開），不改 5 號的聊天服務。
  * 未讀 ＝ 對方傳的、時間晚於已讀位置的訊息。打開對話頁就算讀完。
+ * 像 LINE：自己的訊息永遠不算未讀；自己回覆過，代表之前對方的訊息都看過了（2026-12-04）。
  */
 import { useEffect, useState } from 'react';
 import type { Id, Message, Services } from '../../contracts';
@@ -21,7 +22,7 @@ function readMap(userId: Id): ReadMap {
 /** 標記讀到某則訊息（時間只會往後移） */
 export function markConversationRead(userId: Id, conversationId: Id, lastCreatedAt: string): void {
   const map = readMap(userId);
-  if (map[conversationId] && map[conversationId] >= lastCreatedAt) return;
+  if (map[conversationId] && Date.parse(map[conversationId]) >= Date.parse(lastCreatedAt)) return;
   map[conversationId] = lastCreatedAt;
   try { localStorage.setItem(KEY(userId), JSON.stringify(map)); } catch { /* 存不了就下次再算 */ }
   window.dispatchEvent(new Event(UNREAD_EVENT));
@@ -29,8 +30,11 @@ export function markConversationRead(userId: Id, conversationId: Id, lastCreated
 
 export function unreadIn(messages: Message[], userId: Id | undefined, conversationId: Id): number {
   if (!userId) return 0;
-  const since = readMap(userId)[conversationId] ?? '';
-  return messages.filter((m) => m.senderId !== userId && m.createdAt > since).length;
+  // 用時間數值比較：雲端時間是「+00:00」、本機是「Z」，字串比較會出錯
+  const time = (iso: string | undefined) => { const n = Date.parse(iso ?? ''); return Number.isNaN(n) ? 0 : n; };
+  let since = time(readMap(userId)[conversationId]);
+  for (const m of messages) if (m.senderId === userId) since = Math.max(since, time(m.createdAt));
+  return messages.filter((m) => m.senderId !== userId && time(m.createdAt) > since).length;
 }
 
 /** 目前使用者所有對話的未讀總數；沒登入或讀不到就是 0 */

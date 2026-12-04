@@ -5,7 +5,7 @@
  * 規則與 PARALLEL_CONTRACT「搜尋」一致：trim、不分大小寫、多條件 AND、且必須同一筆 CourseUse。
  * 文字欄（老師、課程）採「包含」；科系、學年度、學期為完全相等；版次為正規化後完全相等。
  */
-import type { CourseUse, Listing, Result, SearchQuery, Services } from '../../contracts';
+import { semesterMatches, type CourseUse, type Listing, type Result, type SearchQuery, type Services } from '../../contracts';
 import { getDepartment } from '../../reference/nccu';
 
 /**
@@ -54,7 +54,7 @@ export function courseUseMatches(use: CourseUse, q: BuyerQuery): boolean {
   if (teacher && !norm(use.teacherName).includes(teacher)) return false;
   if (course && !norm(use.courseName).includes(course)) return false;
   if (q.academicYear !== undefined && use.academicYear !== q.academicYear) return false;
-  if (q.semester && use.semester !== q.semester) return false;
+  if (q.semester && !semesterMatches(use.semester, q.semester)) return false;
   if (edition && norm(use.edition) !== edition) return false;
   return true;
 }

@@ -12,10 +12,21 @@ const thread = [
 afterEach(() => localStorage.clear());
 
 describe('unread messages', () => {
-  it('counts only the other person’s messages after the last read one', () => {
-    expect(unreadIn(thread, 'seller', 'c1')).toBe(2);
-    expect(unreadIn(thread, 'buyer', 'c1')).toBe(1);
+  it('counts only the other person’s messages after my last read or my last reply (like LINE)', () => {
+    expect(unreadIn(thread, 'seller', 'c1')).toBe(1); // a 已被 b 回覆過，只剩 c
+    expect(unreadIn(thread, 'buyer', 'c1')).toBe(0); // 最後一則是自己傳的：不顯示未讀
     expect(unreadIn(thread, undefined, 'c1')).toBe(0);
+    expect(unreadIn([msg('x', 'seller', '2026-12-01T09:00:00.000Z')], 'buyer', 'c1')).toBe(1);
+  });
+
+  it('compares times as instants, not strings (cloud uses +00:00, local uses Z)', () => {
+    const mixed = [
+      msg('mine', 'buyer', '2026-12-01T10:00:00.500Z'),
+      msg('theirs', 'seller', '2026-12-01T10:00:00.2+00:00'),
+    ];
+    expect(unreadIn(mixed, 'buyer', 'c1')).toBe(0);
+    markConversationRead('seller', 'c1', '2026-12-01T10:00:00.9+00:00');
+    expect(unreadIn(mixed, 'seller', 'c1')).toBe(0);
   });
 
   it('marking read clears the count, per user, and never moves backwards', () => {
@@ -23,7 +34,7 @@ describe('unread messages', () => {
     window.addEventListener(UNREAD_EVENT, fired);
     markConversationRead('seller', 'c1', '2026-12-01T10:06:00.000Z');
     expect(unreadIn(thread, 'seller', 'c1')).toBe(0);
-    expect(unreadIn(thread, 'buyer', 'c1')).toBe(1); // 另一位使用者不受影響
+    expect(unreadIn([thread[1]], 'buyer', 'c1')).toBe(1); // 另一位使用者不受影響
     markConversationRead('seller', 'c1', '2026-12-01T10:00:00.000Z');
     expect(unreadIn(thread, 'seller', 'c1')).toBe(0);
     expect(fired).toHaveBeenCalledTimes(1);

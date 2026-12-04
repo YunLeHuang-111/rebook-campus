@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react';
 import type { PageDeps, VerificationChallenge } from '../../contracts';
-import { Button, Icon, MockNotice, TextField } from '../../ui';
+import { Button, Icon, LanguageToggle, MockNotice, PasswordField, TextField } from '../../ui';
 import { CODE_TTL_MS, DEMO_CODE } from '../../services/mockAuth';
 import { AUTH_MODE, OTP_TTL_SECONDS } from '../../app/authConfig';
 import { getLang, t, tr } from '../../i18n';
@@ -14,6 +14,11 @@ export interface VerifyFormProps extends PageDeps {
 }
 
 const SS_KEY = 'rebook.proto.challenge';
+/** 這台裝置曾用密碼登入或設定過密碼 → 登入頁預設顯示「密碼登入」 */
+export const PASSWORD_HINT_KEY = 'rebook.auth.lastPasswordEmail';
+function lastPasswordEmail(): string {
+  try { return localStorage.getItem(PASSWORD_HINT_KEY) ?? ''; } catch { return ''; }
+}
 const REAL = AUTH_MODE === 'nccu';
 
 function readSaved(id: string | null): VerificationChallenge | null {
@@ -26,11 +31,16 @@ function readSaved(id: string | null): VerificationChallenge | null {
 
 export function VerifyForm({ services, navigate, returnTo, challengeId = null, step }: VerifyFormProps) {
   const [challenge, setChallenge] = useState<VerificationChallenge | null>(() => readSaved(challengeId));
-  const [email, setEmail] = useState(challenge?.email ?? '');
+  const canPassword = Boolean(services.auth.signInWithPassword);
+  // 第一次登入用驗證碼；之後用密碼（這台裝置記得上次用密碼登入的信箱，就預設密碼登入）
+  const [mode, setMode] = useState<'password' | 'code'>(() => (step === 'email' && canPassword && lastPasswordEmail() ? 'password' : 'code'));
+  const [email, setEmail] = useState(challenge?.email ?? lastPasswordEmail());
+  const [password, setPassword] = useState('');
+  const [passwordError, setPasswordError] = useState<string>();
   const [emailError, setEmailError] = useState<string>();
   const [digits, setDigits] = useState<string[]>(Array(6).fill(''));
   const [codeError, setCodeError] = useState<string>();
-  const [busy, setBusy] = useState<'send' | 'verify' | 'resend' | null>(null);
+  const [busy, setBusy] = useState<'send' | 'verify' | 'resend' | 'password' | null>(null);
   const [now, setNow] = useState(Date.now());
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
   const rt = returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : '';
@@ -58,6 +68,19 @@ export function VerifyForm({ services, navigate, returnTo, challengeId = null, s
     navigate(`/verify/code?challenge=${encodeURIComponent(r.data.id)}${rt}`);
   }
 
+  async function signInWithPassword() {
+    if (busy || !services.auth.signInWithPassword) return;
+    setEmailError(undefined); setPasswordError(undefined);
+    if (!isVerificationEmail(email)) { setEmailError(t('Use your NCCU Google email (@{domain}).', { domain: NCCU_EMAIL_DOMAIN })); return; }
+    if (!password) { setPasswordError(t('Enter your password.')); return; }
+    setBusy('password');
+    const r = await services.auth.signInWithPassword(email, password);
+    setBusy(null);
+    if (!r.ok) { setPasswordError(tr(r.error.message)); setPassword(''); return; }
+    try { localStorage.setItem(PASSWORD_HINT_KEY, r.data.email); } catch { /* ignore */ }
+    navigate(returnTo ?? '/');
+  }
+
   async function resend() {
     if (!challenge || busy) return;
     setBusy('resend'); setCodeError(undefined);
@@ -78,7 +101,9 @@ export function VerifyForm({ services, navigate, returnTo, challengeId = null, s
     setBusy(null);
     if (!r.ok) { setCodeError(tr(r.error.message)); setDigits(Array(6).fill('')); boxes.current[0]?.focus(); return; }
     try { sessionStorage.removeItem(SS_KEY); } catch { /* ignore */ }
-    navigate(`/verify/result${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`);
+    // 驗證完信箱 → 設定密碼（之後就用密碼登入）
+    const next = canPassword ? '/verify/password' : '/verify/result';
+    navigate(`${next}${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ''}`);
   }
 
   function setDigit(i: number, v: string) {
@@ -104,12 +129,40 @@ export function VerifyForm({ services, navigate, returnTo, challengeId = null, s
 
   return (
     <div className="proto-page onb-signup">
-      <span className="onb-brand"><Icon name="book" size={30} /></span>
+      <div className="onb-topbar">
+        <span className="onb-brand"><Icon name="book" size={30} /></span>
+        <LanguageToggle />
+      </div>
       <header className="onb-welcome">
         <h1>{t('Welcome to')}<br />ReBook NCCU</h1>
         <p>{t('Your campus. Your next chapter.')}</p>
       </header>
 
+      {step === 'email' && canPassword && (
+        <div className="onb-modes" role="group" aria-label={t('How to sign in')}>
+          <button type="button" aria-pressed={mode === 'password'} className={mode === 'password' ? 'is-active' : ''} onClick={() => { setMode('password'); setEmailError(undefined); }}>{t('Password')}</button>
+          <button type="button" aria-pressed={mode === 'code'} className={mode === 'code' ? 'is-active' : ''} onClick={() => { setMode('code'); setEmailError(undefined); setPasswordError(undefined); }}>{t('First time / forgot password')}</button>
+        </div>
+      )}
+
+      {mode === 'password' ? (
+        <section className="onb-form" aria-label={t('Sign in with password')}>
+          <TextField
+            label={REAL ? 'NCCU Google email' : 'NCCU student email'} icon="mail" type="email" autoComplete="username" placeholder={REAL ? `${t('student ID')}@${NCCU_EMAIL_DOMAIN}` : `demo.student@${NCCU_EMAIL_DOMAIN}`}
+            value={email} onChange={setEmail} error={emailError} disabled={busy !== null} maxLength={254}
+          />
+          <PasswordField label="Password" value={password} onChange={(v) => { setPassword(v); setPasswordError(undefined); }} autoComplete="current-password" error={passwordError} disabled={busy !== null} onEnter={signInWithPassword} />
+          <Button fullWidth loading={busy === 'password'} onClick={signInWithPassword}>Sign in</Button>
+          <p className="proto-hint">
+            {t('First time here or forgot your password?')}{' '}
+            <button type="button" className="onb-linkbtn" onClick={() => { setMode('code'); setPasswordError(undefined); }}>{t('Sign in with an email code')}</button>
+          </p>
+          <p className="onb-privacy">
+            {t('By continuing, you agree to our')}{getLang() === 'en' ? ' ' : ''}
+            <a href="/privacy" onClick={(e) => { e.preventDefault(); navigate('/privacy'); }}>{t('Privacy notice')}</a>{t('.')}
+          </p>
+        </section>
+      ) : <>
       {REAL ? (
         <MockNotice title="NCCU email verification">
           <p>{t('We email a 6-digit code to your NCCU Google email (@{domain}). The older @nccu.edu.tw address can’t receive codes — use your student ID@{domain}. Codes expire in {min} minutes; resend after {sec} s, with up to {max} wrong tries. Check spam if it doesn’t arrive.', { domain: NCCU_EMAIL_DOMAIN, min: Math.round(OTP_TTL_SECONDS / 60), sec: RESEND_SECONDS, max: MAX_ATTEMPTS })}</p>
@@ -162,6 +215,7 @@ export function VerifyForm({ services, navigate, returnTo, challengeId = null, s
       </section>
 
       {challenge && <Button fullWidth loading={busy === 'verify'} disabled={busy !== null || expiresIn === 0} onClick={verify}>{t('Verify & continue')}</Button>}
+      </>}
       <p className="proto-meta-row"><Icon name="shield" size={20} /> {t(REAL ? 'Student-only trading. Your email is used only to verify you are an NCCU student.' : 'Student-only trading. Your email stays in this browser.')}</p>
     </div>
   );

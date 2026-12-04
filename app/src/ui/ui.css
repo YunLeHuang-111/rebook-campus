@@ -215,4 +215,17 @@
   min-height: 44px; border: 0; border-radius: calc(var(--radius-button) - 2px); background: transparent; cursor: pointer;
   font: inherit; font-size: var(--fs-body-sm); font-weight: var(--fw-medium); color: var(--color-muted-text);
 }
+.rb-lang-toggle { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--color-field); }
+.rb-lang-toggle__option {
+  min-width: 44px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; cursor: pointer;
+  font: inherit; font-size: var(--fs-body-sm); font-weight: var(--fw-medium); color: var(--color-muted-text);
+}
+.rb-lang-toggle__option.is-active { background: var(--color-white); color: var(--color-ink); font-weight: var(--fw-semibold); box-shadow: 0 1px 3px rgba(109, 71, 42, .18); }
 .rb-lang-setting__option.is-active { background: var(--color-white); color: var(--color-ink); font-weight: var(--fw-semibold); box-shadow: 0 1px 3px rgba(109, 71, 42, .18); }
+
+/* 密碼欄的顯示／隱藏按鈕（2026-12-04） */
+.rb-password-toggle {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin-right: -10px;
+  border: 0; background: transparent; color: var(--color-accent); cursor: pointer; border-radius: 8px;
+}
+.rb-password-toggle:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }

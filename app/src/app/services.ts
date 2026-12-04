@@ -30,7 +30,7 @@ export function getNccuAuth(): NccuAuthService | null {
 export const SERVICE_MODE: 'partial-stub' | 'live' = 'partial-stub';
 
 /** 改示範資料內容時 +1 */
-const SEED_VERSION = 'demo-ready-2';
+const SEED_VERSION = 'demo-ready-3'; // 3：Doris 回覆 Alex（示範未讀）
 const SEED_VERSION_KEY = 'rebook.stub4.seedVersion';
 
 /** 示範資料的 ID（各版本示範書、fixtures）；使用者自己建立的是 listing-／conv-／msg- 加亂數 */

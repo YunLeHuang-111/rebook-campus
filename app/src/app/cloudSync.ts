@@ -144,9 +144,11 @@ export function createCloudSync(deps: CloudSyncDeps) {
     }
     if (msgChanged) chatStore.write('messages', [...msgs.values()]);
 
-    // 推上去：自己開的對話（對方也是政大帳號）、自己在雲端對話裡送的訊息
+    // 推上去：自己開、而且已經傳出訊息的對話（對方也是政大帳號）、自己在雲端對話裡送的訊息。
+    // 只按「聯絡賣家」還沒傳訊息的對話留在本機，賣家看不到（像 LINE）。
     const remoteConv = new Set(convRows.map((c) => c.id));
-    const newConvs = [...convs.values()].filter((c) => c.buyerId === me.id && UUID.test(c.sellerId) && !remoteConv.has(c.id));
+    const sentIn = new Set([...msgs.values()].filter((m) => m.senderId === me.id).map((m) => m.conversationId));
+    const newConvs = [...convs.values()].filter((c) => c.buyerId === me.id && UUID.test(c.sellerId) && !remoteConv.has(c.id) && sentIn.has(c.id));
     if (newConvs.length) {
       const pushed = await deps.db.upsert('rebook_conversations', newConvs.map((c) => ({
         id: c.id, listing_id: c.listingId, buyer_id: c.buyerId, seller_id: c.sellerId,

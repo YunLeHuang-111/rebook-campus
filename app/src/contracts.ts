@@ -78,14 +78,22 @@ export interface User {
 
 // ───────────────────────── 老師用書 ─────────────────────────
 
-/** first＝上學期、second＝下學期、summer＝暑修 */
-export type Semester = 'first' | 'second' | 'summer';
-export const SEMESTERS: readonly Semester[] = ['first', 'second', 'summer'];
+/** first＝上學期、second＝下學期、fullYear＝整學年（上下學期都用）、summer＝暑修 */
+export type Semester = 'first' | 'second' | 'fullYear' | 'summer';
+export const SEMESTERS: readonly Semester[] = ['first', 'second', 'fullYear', 'summer'];
 export const SEMESTER_LABELS: Record<Semester, string> = {
   first: '上學期',
   second: '下學期',
+  fullYear: '整學年',
   summer: '暑修',
 };
+
+/** 搜尋學期是否符合：整學年的課同時算上、下學期；找整學年也會看到上或下學期的紀錄 */
+export function semesterMatches(recorded: Semester | null, wanted: Semester): boolean {
+  if (recorded === wanted) return true;
+  const year = (s: Semester | null) => s === 'first' || s === 'second' || s === 'fullYear';
+  return (recorded === 'fullYear' || wanted === 'fullYear') && year(recorded) && year(wanted);
+}
 
 /** sellerReported＝賣家填報；demo＝虛構示範資料。兩者都不是教師官方指定 */
 export type CourseUseSource = 'sellerReported' | 'demo';
@@ -375,7 +383,18 @@ export interface AuthService {
    * 避免以信箱帳號（學號）當名字。trim 後 1–40 字；需已登入。
    */
   updateDisplayName?(displayName: string): Promise<Result<User>>;
+  /**
+   * 契約補充（4 號，2026-12-04）：選填。第一次登入用信箱驗證碼，驗證後設定密碼；之後用信箱＋密碼登入。
+   * 忘記密碼時再用驗證碼登入，驗證後 10 分鐘內可不輸入舊密碼直接設定新密碼。
+   */
+  signInWithPassword?(email: string, password: string): Promise<Result<User>>;
+  /** 目前帳號是否設過密碼；currentRequired＝改密碼時要先輸入原密碼 */
+  getPasswordStatus?(): Promise<Result<PasswordStatus>>;
+  /** 設定或修改密碼；currentRequired 時必須給正確的 currentPassword */
+  setPassword?(newPassword: string, currentPassword?: string): Promise<Result<User>>;
 }
+
+export interface PasswordStatus { hasPassword: boolean; currentRequired: boolean }
 
 /** 6 號實作 */
 export interface BillingService {

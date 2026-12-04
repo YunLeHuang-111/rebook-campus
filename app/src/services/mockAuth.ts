@@ -1,6 +1,6 @@
 /** Browser-local classroom authentication. Storage keys preserve existing demo identities. */
 import type { AuthService, Result, User, VerificationChallenge } from '../contracts';
-import { DISPLAY_NAME_MAX, MAX_ATTEMPTS, NCCU_EMAIL_DOMAIN, NEW_ACCOUNT_NAME, RESEND_SECONDS, isVerificationEmail } from './authRules';
+import { DISPLAY_NAME_MAX, MAX_ATTEMPTS, NCCU_EMAIL_DOMAIN, NEW_ACCOUNT_NAME, RESEND_SECONDS, clearCodeLogin, isVerificationEmail, markCodeLogin, passwordProblem, recentCodeLogin } from './authRules';
 import { FIXTURE_IDS, getDemoUsers } from '../fixtures';
 
 const CURRENT_USER_KEY = 'rebook.stub4.currentUserId';
@@ -20,7 +20,19 @@ const delay = () => new Promise((r) => setTimeout(r, LATENCY_MS));
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const uid = (p: string) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-interface AuthState { version: number; users: User[]; challenges: VerificationChallenge[] }
+/** 密碼只存加鹽雜湊（PBKDF2），不存原文 */
+interface PasswordRecord { salt: string; hash: string }
+interface AuthState { version: number; users: User[]; challenges: VerificationChallenge[]; passwords?: Record<string, PasswordRecord> }
+
+const hex = (b: ArrayBuffer | Uint8Array) => Array.from(b instanceof Uint8Array ? b : new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
+async function hashPassword(password: string, salt: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode(salt), iterations: 100_000, hash: 'SHA-256' }, key, 256);
+  return hex(bits);
+}
+async function passwordMatches(rec: PasswordRecord | undefined, password: string): Promise<boolean> {
+  return Boolean(rec) && (await hashPassword(password, (rec as PasswordRecord).salt)) === (rec as PasswordRecord).hash;
+}
 
 /** 種子身分；App 以 configureStubAuth 換成 Figma 範例人物（同一組 5 號使用者 ID） */
 let seedUsers: () => User[] = getDemoUsers;
@@ -153,6 +165,7 @@ export function createStubAuthService(): AuthService {
       if (!user) return fail('NOT_FOUND', 'Account not found.');
       user.verificationStatus = 'demoVerified';
       if (!saveAuth(a) || !setCurrent(user.id)) return fail('STORAGE_ERROR', 'Browser storage is unavailable.');
+      markCodeLogin(user.id);
       return ok(clone(user));
     },
     async resendCode(challengeId) {
@@ -183,6 +196,44 @@ export function createStubAuthService(): AuthService {
       user.displayName = name;
       if (!saveAuth(a)) return fail('STORAGE_ERROR', 'Browser storage is unavailable.');
       return ok(clone(user));
+    },
+    async signInWithPassword(email, password) {
+      await delay();
+      const e = email.trim().toLowerCase();
+      if (!isVerificationEmail(e)) return fail('VALIDATION_ERROR', `Use your NCCU Google email (@${NCCU_EMAIL_DOMAIN}).`);
+      const a = loadAuth();
+      const user = a.users.find((u) => u.email.toLowerCase() === e);
+      // 不透露「帳號不存在」或「沒設密碼」，一律同一句
+      if (!user || !(await passwordMatches(a.passwords?.[user.id], password))) {
+        return fail('CODE_INVALID', 'Wrong email or password. First time here? Sign in with an email code.');
+      }
+      if (!setCurrent(user.id)) return fail('STORAGE_ERROR', 'Browser storage is unavailable.');
+      return ok(clone(user));
+    },
+    async getPasswordStatus() {
+      await delay();
+      const me = currentUser();
+      if (!me) return fail('UNVERIFIED', 'Sign in first.');
+      const hasPassword = Boolean(loadAuth().passwords?.[me.id]);
+      return ok({ hasPassword, currentRequired: hasPassword && !recentCodeLogin(me.id) });
+    },
+    async setPassword(newPassword, currentPassword) {
+      await delay();
+      const me = currentUser();
+      if (!me) return fail('UNVERIFIED', 'Sign in first.');
+      const problem = passwordProblem(newPassword);
+      if (problem) return fail('VALIDATION_ERROR', problem);
+      const a = loadAuth();
+      const rec = a.passwords?.[me.id];
+      if (rec && !recentCodeLogin(me.id)) {
+        if (!currentPassword) return fail('VALIDATION_ERROR', 'Enter your current password.');
+        if (!(await passwordMatches(rec, currentPassword))) return fail('CODE_INVALID', 'Your current password is wrong.');
+      }
+      const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+      a.passwords = { ...(a.passwords ?? {}), [me.id]: { salt, hash: await hashPassword(newPassword, salt) } };
+      if (!saveAuth(a)) return fail('STORAGE_ERROR', 'Browser storage is unavailable.');
+      clearCodeLogin(me.id);
+      return ok(clone(me));
     },
   };
 }

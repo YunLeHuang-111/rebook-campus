@@ -125,6 +125,26 @@ describe('cloudSync', () => {
     expect(read<Message[]>(MSG).map((m) => m.text)).toEqual(['Still available?', 'Yes!']);
   });
 
+  it('只按聯絡賣家、還沒傳訊息的對話不會推給賣家', async () => {
+    const { db, tables } = fakeCloud();
+    useBrowser('amy');
+    write(LS, [book('listing-a1', A)]); write(CONV, []); write(MSG, []);
+    await syncer(db, { id: A, displayName: 'Amy' }).syncChat(true);
+
+    useBrowser('ben');
+    write(LS, []); write(CONV, []); write(MSG, []);
+    const ben = syncer(db, { id: B, displayName: 'Ben' });
+    await ben.syncChat(true);
+    write(CONV, [{ id: 'conv-empty', listingId: 'listing-a1', buyerId: B, sellerId: A, createdAt: '2026-12-03T00:00:00.000Z' } satisfies Conversation]);
+    await ben.syncChat(true);
+    expect(tables.rebook_conversations.size).toBe(0);
+
+    write(MSG, [{ id: 'msg-1', conversationId: 'conv-empty', senderId: B, text: 'Hi', createdAt: '2026-12-03T00:01:00.000Z' } satisfies Message]);
+    await ben.syncChat(true);
+    expect([...tables.rebook_conversations.keys()]).toEqual(['conv-empty']);
+    expect([...tables.rebook_messages.keys()]).toEqual(['msg-1']);
+  });
+
   it('沒有登入政大帳號就不連線', async () => {
     let calls = 0;
     const db: CloudDb = { async select() { calls++; return []; }, async upsert() { calls++; return true; } };

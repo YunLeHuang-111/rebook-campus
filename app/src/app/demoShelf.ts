@@ -291,5 +291,6 @@ export function getSeedMessages(): Message[] {
     m('stub-conv-princess-doris', princess, 'Great. Can we meet at the library tomorrow?', 6),
     m('stub-conv-doris-alex', doris, 'Is the 8th edition still available?', 31),
     m('stub-conv-doris-alex', alex, 'It is reserved for someone right now, but I can tell you if it frees up.', 35),
+    m('stub-conv-doris-alex', doris, 'Thanks! Please let me know if it frees up.', 37),
   ];
 }
