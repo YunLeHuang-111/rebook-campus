@@ -27,13 +27,15 @@ export function InboxPage({ services, navigate, search = '' }: InboxPageProps) {
       if (!alive) return;
       if (!cr.ok) { setLoad({ state: 'error', message: cr.error.message, code: cr.error.code }); return; }
       const me = ur.ok ? ur.data : null;
-      const rows = await Promise.all(cr.data.map(async (convo): Promise<Row> => {
+      const all = await Promise.all(cr.data.map(async (convo): Promise<Row> => {
         const [lr, mr] = await Promise.all([services.catalog.getListing(convo.listingId), services.chat.listMessages(convo.id)]);
         const role = convo.buyerId === me?.id ? 'buying' : 'selling';
         const other = role === 'buying' ? displayNameOf(convo.sellerId) : displayNameOf(convo.buyerId);
         return { convo, listing: lr.ok ? lr.data : null, last: mr.ok && mr.data.length ? mr.data[mr.data.length - 1] : null, role, other, unread: mr.ok ? unreadIn(mr.data, me?.id, convo.id) : 0 };
       }));
       if (!alive) return;
+      // 像 LINE：只按「聯絡賣家」但還沒傳訊息的對話不列出（雙方都看不到）
+      const rows = all.filter((r) => r.last !== null);
       rows.sort((a, b) => (b.last?.createdAt ?? b.convo.createdAt).localeCompare(a.last?.createdAt ?? a.convo.createdAt));
       setLoad({ state: 'done', me, rows });
     })();

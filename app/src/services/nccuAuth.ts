@@ -4,6 +4,9 @@
  * - beginVerification／resendCode：只接受政大信箱，呼叫 Supabase signInWithOtp 寄出 6 位數驗證碼。
  * - verifyCode：Supabase verifyOtp 驗證成功才算通過 → verificationStatus 'nccuVerified'。
  * - 示範身分（Wayne／Princess／Doris／Alex）仍可在首頁切換，方便課堂展示；切回自己的帳號即用 Supabase 登入狀態。
+ * - 密碼（2026-12-04）：第一次用驗證碼登入後 setPassword（Supabase updateUser password，並在 user_metadata 記 has_password）；
+ *   之後 signInWithPassword。改密碼前先用原密碼呼叫 signInWithPassword 確認（Supabase 本身不要求原密碼）。
+ *   忘記密碼：用驗證碼登入，10 分鐘內可不輸入原密碼重設。密碼由 Supabase 以雜湊保存，這個網站不保存密碼。
  *
  * 誠實限制：
  * - Supabase 確實證明「使用者能收到該政大信箱的信」。商品、聊天存在本機瀏覽器（5 號 storage），
@@ -14,7 +17,7 @@
 import type { SupabaseClient, User as SupabaseUser } from '@supabase/supabase-js';
 import type { AuthService, Result, User, VerificationChallenge } from '../contracts';
 import { OTP_TTL_SECONDS } from '../app/authConfig';
-import { DISPLAY_NAME_MAX, MAX_ATTEMPTS, NCCU_EMAIL_DOMAIN, NEW_ACCOUNT_NAME, RESEND_SECONDS, isVerificationEmail } from './authRules';
+import { DISPLAY_NAME_MAX, MAX_ATTEMPTS, NCCU_EMAIL_DOMAIN, NEW_ACCOUNT_NAME, RESEND_SECONDS, clearCodeLogin, isVerificationEmail, markCodeLogin, passwordProblem, recentCodeLogin } from './authRules';
 const CHALLENGES_KEY = 'rebook.nccu.challenges';
 const USE_DEMO_KEY = 'rebook.nccu.useDemo';
 
@@ -23,7 +26,7 @@ const fail = <T,>(code: string, message: string): Result<T> => ({ ok: false, err
 const uid = () => `nccu-chal-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
 /** 只用到的 Supabase auth 方法（測試可注入假物件） */
-export type SupabaseAuthLike = Pick<SupabaseClient['auth'], 'signInWithOtp' | 'verifyOtp' | 'getSession' | 'updateUser' | 'signOut'>;
+export type SupabaseAuthLike = Pick<SupabaseClient['auth'], 'signInWithOtp' | 'verifyOtp' | 'getSession' | 'updateUser' | 'signOut' | 'signInWithPassword'>;
 
 type DemoAuth = AuthService;
 
@@ -152,6 +155,7 @@ export function createNccuAuthService(auth: SupabaseAuthLike, demo: DemoAuth): N
       saveChallenges(list);
       setUseDemo(false);
       remember(user);
+      markCodeLogin(user.id);
       return ok(user);
     },
 
@@ -177,6 +181,59 @@ export function createNccuAuthService(auth: SupabaseAuthLike, demo: DemoAuth): N
       if (Array.from(name).length > DISPLAY_NAME_MAX) return fail('VALIDATION_ERROR', `Name must be ${DISPLAY_NAME_MAX} characters or fewer.`);
       const { data, error } = await auth.updateUser({ data: { display_name: name } });
       if (error || !data.user) return fail('STORAGE_ERROR', error?.message ?? 'Could not save your name.');
+      return ok(remember(toAppUser(data.user))!);
+    },
+
+    async signInWithPassword(email, password) {
+      const e = email.trim().toLowerCase();
+      if (!isVerificationEmail(e)) return fail('VALIDATION_ERROR', `Use your NCCU Google email (@${NCCU_EMAIL_DOMAIN}).`);
+      if (!password) return fail('VALIDATION_ERROR', 'Enter your password.');
+      const { data, error } = await auth.signInWithPassword({ email: e, password });
+      if (error || !data.user) {
+        if (error?.status === 429) return fail('RESEND_TOO_SOON', 'Too many attempts. Please wait a minute.');
+        if (error && (!error.status || /fetch|network/i.test(error.message))) return fail('STORAGE_ERROR', 'Could not reach the sign-in service. Check your internet connection.');
+        return fail('CODE_INVALID', 'Wrong email or password. First time here? Sign in with an email code.');
+      }
+      const user = toAppUser(data.user);
+      if (user.verificationStatus !== 'nccuVerified') {
+        await auth.signOut();
+        return fail('FORBIDDEN', 'Only NCCU email accounts can be verified.');
+      }
+      setUseDemo(false);
+      remember(user);
+      return ok(user);
+    },
+
+    async getPasswordStatus() {
+      const { data, error } = await auth.getSession();
+      const u = !error ? data.session?.user : undefined;
+      if (!u || useDemo()) return demo.getPasswordStatus ? demo.getPasswordStatus() : fail('UNVERIFIED', 'Sign in first.');
+      const hasPassword = u.user_metadata?.has_password === true;
+      return ok({ hasPassword, currentRequired: hasPassword && !recentCodeLogin(u.id) });
+    },
+
+    async setPassword(newPassword, currentPassword) {
+      const { data: s, error: se } = await auth.getSession();
+      const u = !se ? s.session?.user : undefined;
+      if (!u || useDemo()) return demo.setPassword ? demo.setPassword(newPassword, currentPassword) : fail('UNVERIFIED', 'Sign in first.');
+      const problem = passwordProblem(newPassword);
+      if (problem) return fail('VALIDATION_ERROR', problem);
+      if (u.user_metadata?.has_password === true && !recentCodeLogin(u.id)) {
+        if (!currentPassword) return fail('VALIDATION_ERROR', 'Enter your current password.');
+        const check = await auth.signInWithPassword({ email: u.email ?? '', password: currentPassword });
+        if (check.error || !check.data.user) {
+          return fail(check.error?.status === 429 ? 'RESEND_TOO_SOON' : 'CODE_INVALID', check.error?.status === 429 ? 'Too many attempts. Please wait a minute.' : 'Your current password is wrong.');
+        }
+      }
+      const { data, error } = await auth.updateUser({ password: newPassword, data: { has_password: true } });
+      if (error || !data.user) {
+        const code = (error as { code?: string } | null)?.code ?? '';
+        if (code === 'same_password') return fail('VALIDATION_ERROR', 'Choose a password different from your current one.');
+        if (code === 'weak_password') return fail('VALIDATION_ERROR', 'This password is too weak. Try a longer one.');
+        if (code === 'reauthentication_needed') return fail('UNVERIFIED', 'For safety, sign out and sign in with an email code, then set your password.');
+        return fail('STORAGE_ERROR', `Could not save your password: ${error?.message ?? 'unknown error'}`);
+      }
+      clearCodeLogin(u.id);
       return ok(remember(toAppUser(data.user))!);
     },
 

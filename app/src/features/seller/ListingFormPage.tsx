@@ -7,6 +7,7 @@ import {
   BookCover, Button, DEPARTMENT_OPTIONS, ErrorState, Icon, LoadingState, MockNotice, SEMESTER_LABEL, SelectField, TextField,
 } from '../../ui';
 import { validateForPublish, type PublishErrors } from './validation';
+import { MAX_UPLOAD_BYTES, compressImage } from './imageCompress';
 import './seller.css';
 import { t, tr } from '../../i18n';
 
@@ -20,8 +21,10 @@ export interface ListingFormPageProps extends PageDeps {
   draftId?: string;
 }
 
-const MAX_COVER_BYTES = 400 * 1024; // Browser-local demo upload limit
-const MAX_CHAPTER_PHOTO_BYTES = 180 * 1024;
+// 原始圖最大 15 MB；存下來的是壓縮後的 JPEG（imageCompress.ts）
+const COVER_SIZE = { maxSide: 1600, maxBytes: 400 * 1024 };
+const CHAPTER_PHOTO_SIZE = { maxSide: 1400, maxBytes: 180 * 1024 };
+const MAX_UPLOAD_MB = MAX_UPLOAD_BYTES / 1024 / 1024;
 
 interface CourseRow { key: string; id: string; department: string; teacherName: string; courseName: string; academicYear: string; semester: '' | Semester; sourceNote: string }
 interface ChapterRowForm { key: string; chapterNumber: string; chapterTitle: string; highlighting: HighlightingLevel; exercises: ExercisesLevel; notes: NotesLevel; noteText: string; photoUrls: string[] }
@@ -131,16 +134,19 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
   const setCourse = (i: number, patch: Partial<CourseRow>) => setForm((f) => ({ ...f, courses: f.courses.map((c, j) => (j === i ? { ...c, ...patch } : c)) }));
   const setChapter = (i: number, patch: Partial<ChapterRowForm>) => setForm((f) => ({ ...f, chapters: f.chapters.map((c, j) => (j === i ? { ...c, ...patch } : c)) }));
 
-  function onCover(e: ChangeEvent<HTMLInputElement>) {
+  async function onCover(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
     if (!file.type.startsWith('image/')) { setCoverError(t('Choose an image file.')); return; }
-    if (file.size > MAX_COVER_BYTES) { setCoverError(t('Image is too large (max {n} KB).', { n: MAX_COVER_BYTES / 1024 })); return; }
-    const reader = new FileReader();
-    reader.onload = () => { setCoverError(undefined); set('coverUrl', String(reader.result)); };
-    reader.onerror = () => setCoverError(t('Could not read this image.'));
-    reader.readAsDataURL(file);
+    if (file.size > MAX_UPLOAD_BYTES) { setCoverError(t('Image is too large (max {n} MB).', { n: MAX_UPLOAD_MB })); return; }
+    try {
+      const url = await compressImage(file, COVER_SIZE);
+      setCoverError(undefined);
+      set('coverUrl', url);
+    } catch {
+      setCoverError(t('Could not read this image.'));
+    }
   }
 
   async function onChapterPhotos(index: number, e: ChangeEvent<HTMLInputElement>) {
@@ -154,19 +160,13 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
       setChapterPhotoErrors((all) => ({ ...all, [index]: t(remaining === 1 ? 'You can add {n} more photo to this chapter.' : 'You can add {n} more photos to this chapter.', { n: remaining }) }));
       return;
     }
-    const invalid = files.find((file) => !file.type.startsWith('image/') || file.size > MAX_CHAPTER_PHOTO_BYTES);
+    const invalid = files.find((file) => !file.type.startsWith('image/') || file.size > MAX_UPLOAD_BYTES);
     if (invalid) {
-      setChapterPhotoErrors((all) => ({ ...all, [index]: invalid.type.startsWith('image/') ? t('Each chapter photo must be {n} KB or smaller.', { n: MAX_CHAPTER_PHOTO_BYTES / 1024 }) : t('Choose image files only.') }));
+      setChapterPhotoErrors((all) => ({ ...all, [index]: invalid.type.startsWith('image/') ? t('Each chapter photo must be {n} MB or smaller.', { n: MAX_UPLOAD_MB }) : t('Choose image files only.') }));
       return;
     }
-    const read = (file: File) => new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = () => reject(new Error(t('Could not read one of the photos.')));
-      reader.readAsDataURL(file);
-    });
     try {
-      const urls = await Promise.all(files.map(read));
+      const urls = await Promise.all(files.map((file) => compressImage(file, CHAPTER_PHOTO_SIZE)));
       setChapterPhotoErrors((all) => { const next = { ...all }; delete next[index]; return next; });
       setChapter(index, { photoUrls: [...chapter.photoUrls, ...urls] });
     } catch {
@@ -228,7 +228,7 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
         <label className="proto-photos__add">
           <Icon name="plus" size={24} />
           <strong>{t(form.coverUrl ? 'Change cover photo' : 'Add cover photo')}</strong>
-          <span className="proto-hint">{t('Cover & edition page · max {n} KB', { n: MAX_COVER_BYTES / 1024 })}</span>
+          <span className="proto-hint">{t('Cover & edition page · up to {n} MB, compressed automatically', { n: MAX_UPLOAD_MB })}</span>
           <input type="file" accept="image/*" className="sr-only" onChange={onCover} />
         </label>
       </div>
@@ -267,7 +267,7 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
             <TextField label="Course" value={c.courseName} onChange={(v) => setCourse(i, { courseName: v })} maxLength={100} error={err(`course.${i}.courseName`)} />
             <div className="proto-two">
               <TextField label="Academic year (ROC)" value={c.academicYear} onChange={(v) => setCourse(i, { academicYear: v.replace(/[^\d]/g, '') })} inputMode="numeric" placeholder="e.g. 115" maxLength={3} error={err(`course.${i}.academicYear`)} hint="Not the print year" />
-              <SelectField label="Semester" value={c.semester} onChange={(v) => setCourse(i, { semester: v as Semester })} placeholder="Choose" options={(['first', 'second', 'summer'] as Semester[]).map((s) => ({ value: s, label: SEMESTER_LABEL[s] }))} error={err(`course.${i}.semester`)} />
+              <SelectField label="Semester" value={c.semester} onChange={(v) => setCourse(i, { semester: v as Semester })} placeholder="Choose" options={(['first', 'second', 'fullYear', 'summer'] as Semester[]).map((s) => ({ value: s, label: SEMESTER_LABEL[s] }))} error={err(`course.${i}.semester`)} />
             </div>
             <TextField label="Source note (optional)" value={c.sourceNote} onChange={(v) => setCourse(i, { sourceNote: v })} maxLength={200} placeholder="e.g. listed on the syllabus" />
             <p className="proto-hint">{t('Edition: {edition} (always the same as this copy)', { edition: form.edition.trim() || t('— set the edition above') })}</p>
@@ -323,7 +323,7 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
               </ul>
             )}
             {chapterPhotoErrors[i] && <p className="proto-error" role="alert">{chapterPhotoErrors[i]}</p>}
-            <p className="proto-hint">{t('Up to 5 photos per chapter · max {n} KB each. Saved in this browser.', { n: MAX_CHAPTER_PHOTO_BYTES / 1024 })}</p>
+            <p className="proto-hint">{t('Up to 5 photos per chapter · up to {n} MB each, compressed automatically.', { n: MAX_UPLOAD_MB })}</p>
           </div>
           </div>
         ))}

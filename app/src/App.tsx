@@ -10,10 +10,10 @@ import type { PageDeps, Services } from './contracts';
 import {
   BookDetailPage, BrowsePage, ConditionGuidePage, DepartmentPage, DepartmentsPage, FavoritesPage, HomePage, NotificationsPage, PreferencesPage, PrivacyPage, SearchPage, loadPreferences,
 } from './features/buyer';
-import { ListingFormPage, ListingPreviewPage, ListingSuccessPage, ProfilePage } from './features/seller';
+import { ListingFormPage, ListingPreviewPage, ListingSuccessPage, ProfileEditPage, ProfilePage } from './features/seller';
 import { ChatPage, InboxPage, useUnreadTotal } from './features/chat';
 import { BillingHistoryPage, CheckoutPage, PaymentResultPage, SellerFeesPage } from './features/billing';
-import { VerifyEmailPage, VerifyCodePage, VerifyResultPage } from './features/auth';
+import { SetPasswordPage, VerifyEmailPage, VerifyCodePage, VerifyResultPage } from './features/auth';
 import { BottomNav, type NavTab } from './ui';
 import { DemoPage } from './app/DemoPage';
 import { PendingRoutePage } from './app/PendingRoutePage';
@@ -58,6 +58,8 @@ const PAGES: Record<RouteName, ((a: RenderArgs) => ReactNode) | null> = {
   sellPreview: (a) => <ListingPreviewPage {...a.deps} draftId={a.params.draftId} />,
   sellSuccess: (a) => <ListingSuccessPage {...a.deps} listingId={a.params.listingId} />,
   profile: (a) => <ProfilePage {...a.deps} />,
+  profileEdit: (a) => <ProfileEditPage {...a.deps} />,
+  verifyPassword: (a) => <SetPasswordPage {...a.deps} returnTo={a.returnTo} />,
   inbox: (a) => <InboxPage {...a.deps} search={a.search} />,
   chat: (a) => <ChatPage {...a.deps} conversationId={a.params.conversationId} />,
   verifyEmail: (a) => <VerifyEmailPage {...a.deps} returnTo={a.returnTo} />,
@@ -72,7 +74,7 @@ const PAGES: Record<RouteName, ((a: RenderArgs) => ReactNode) | null> = {
 const PAGE_TITLE: Record<RouteName, string> = {
   home: 'Home', search: 'Search', bookDetail: 'Book details', conditionGuide: 'Condition guide',
   browse: 'All Courses', browseCollection: 'Courses', departments: 'Departments', department: 'Department', preferences: 'Preferences',
-  favorites: 'My favorites', notifications: 'Notifications', privacy: 'Privacy notice', demo: 'Demo accounts',
+  favorites: 'My favorites', notifications: 'Notifications', privacy: 'Privacy notice', demo: 'Demo accounts', profileEdit: 'Edit profile', verifyPassword: 'Set your password',
   sell: 'Sell a book', sellEdit: 'Edit draft', sellPreview: 'Preview listing', sellSuccess: 'Listing published', profile: 'My profile',
   inbox: 'Messages', chat: 'Chat',
   verifyEmail: 'Verify email', verifyCode: 'Enter code', verifyResult: 'Verification result',
@@ -83,7 +85,7 @@ const PAGE_TITLE: Record<RouteName, string> = {
 const NAV_TAB: Record<RouteName, NavTab | null | 'hidden'> = {
   home: 'home', search: 'search', bookDetail: 'home', conditionGuide: 'home',
   browse: 'home', browseCollection: 'home', departments: 'home', department: 'home', preferences: 'hidden',
-  favorites: 'profile', notifications: 'home', privacy: 'hidden', demo: 'hidden',
+  favorites: 'profile', notifications: 'home', privacy: 'hidden', demo: 'hidden', profileEdit: 'profile', verifyPassword: 'hidden',
   sell: 'sell', sellEdit: 'sell', sellPreview: 'sell', sellSuccess: 'sell', profile: 'profile', inbox: 'chat', chat: 'hidden',
   verifyEmail: 'hidden', verifyCode: 'hidden', verifyResult: 'hidden',
   sellerFees: 'sell', checkout: 'hidden', paymentResult: 'sell', billing: 'profile',

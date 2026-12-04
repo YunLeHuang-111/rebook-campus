@@ -21,3 +21,19 @@ export function LanguageSetting() {
     </section>
   );
 }
+
+/** 精簡版（登入頁右上角）：「中｜EN」兩個按鈕，群組名稱固定寫「語言 · Language」 */
+export function LanguageToggle() {
+  const lang = useLang();
+  return (
+    <div className="rb-lang-toggle" role="radiogroup" aria-label="語言 · Language">
+      {LANGS.map((l) => (
+        <button
+          key={l.value} type="button" role="radio" lang={l.value} aria-checked={lang === l.value} aria-label={l.label}
+          className={`rb-lang-toggle__option${lang === l.value ? ' is-active' : ''}`}
+          onClick={() => setLang(l.value)}
+        >{l.short}</button>
+      ))}
+    </div>
+  );
+}

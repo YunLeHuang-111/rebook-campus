@@ -14,6 +14,7 @@
 - 5 號 catalog／chat 的規則與介面完全沒改；本機儲存變成「快取」。
 - 只有登入政大帳號（Supabase session、信箱 `@g.nccu.edu.tw`）時才同步。示範帳號的資料只留在本機。
 - 這次修正前就刊登、只存在本機的書：賣家用新版打開網站時會自動補傳。
+- 對話要等買家送出第一則訊息才上傳；只按「聯絡賣家」的空對話只留在買家本機。
 - 更新頻率：讀取時最多每 4 秒同步一次；聊天頁每 5 秒、通知每 30 秒會自動讀取。
 
 ## 一次性設定（專案負責人）
@@ -23,6 +24,13 @@
 3. 到 **Table Editor** 應該看到 `rebook_listings`、`rebook_conversations`、`rebook_messages` 三張表，旁邊顯示 RLS enabled。
 
 不需要新的金鑰，Vercel 環境變數也不用改；仍只用公開的 anon key。不要把 service_role key 放進前端或 repo。
+
+## 密碼登入（2026-12-04）
+
+- 第一次登入用信箱驗證碼，之後用 Supabase 的 Email＋Password 登入（`services/nccuAuth.ts`）。設定密碼時在 `user_metadata.has_password` 記錄「已設定」，密碼本身由 Supabase 以雜湊保存。
+- Supabase 預設就開著 Email provider 的密碼登入，不用改設定。若 Dashboard → Authentication → Providers → Email 裡關掉了密碼，設定密碼會失敗。
+- 若開啟「Secure password change」，登入超過 24 小時改密碼會被要求重新驗證；畫面會提示用驗證碼重新登入再改。
+- 改密碼前，前端先用原密碼呼叫 `signInWithPassword` 確認（Supabase 本身不要求原密碼）。
 
 ## 權限（Row Level Security）
 

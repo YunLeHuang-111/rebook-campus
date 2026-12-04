@@ -2,6 +2,7 @@
 export const EN_FROM_ZH: Record<string, string> = {
   "上學期": "1st semester",
   "下學期": "2nd semester",
+  "整學年": "Full year",
   "暑修": "Summer",
   "示範費率，金額待確認": "Demo rate, amount to be confirmed",
   "付款身分尚未驗證": "Your account isn't verified for payment",

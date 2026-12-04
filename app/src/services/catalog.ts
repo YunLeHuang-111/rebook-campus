@@ -13,6 +13,7 @@ import {
   isVerified,
   LISTING_LIMITS as Lim,
   SEMESTERS,
+  semesterMatches,
   canTransitionTradeStatus,
   err,
   ok,
@@ -108,7 +109,7 @@ export function matchesQuery(l: Listing, q: SearchQuery): boolean {
       (teacher === null || normalizeText(c.teacherName).includes(teacher)) &&
       (course === null || normalizeText(c.courseName).includes(course)) &&
       (q.academicYear === undefined || c.academicYear === q.academicYear) &&
-      (q.semester === undefined || c.semester === q.semester) &&
+      (q.semester === undefined || semesterMatches(c.semester, q.semester)) &&
       (edition === null || normalizeText(c.edition) === edition),
   );
 }

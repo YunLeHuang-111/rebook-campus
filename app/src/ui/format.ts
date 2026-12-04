@@ -12,13 +12,16 @@ export function formatTwd(amount: number | null): string {
 export const SEMESTER_LABEL: Record<Semester, string> = {
   get first() { return t('1st semester'); },
   get second() { return t('2nd semester'); },
+  get fullYear() { return t('Full year'); },
   get summer() { return t('Summer'); },
 };
 
 /** 民國學年度 + 學期，e.g. "AY 115 · 1st semester (115-1)". */
 export function formatAcademicTerm(academicYear: number | null, semester: Semester | null): string {
   if (academicYear === null || semester === null) return academicYear === null ? t('Term not set') : t('AY {year}', { year: academicYear });
-  const code = semester === 'summer' ? `${academicYear}-${getLang() === 'zh-Hant' ? '暑' : 'summer'}` : `${academicYear}-${semester === 'first' ? 1 : 2}`;
+  const code = semester === 'summer' ? `${academicYear}-${getLang() === 'zh-Hant' ? '暑' : 'summer'}`
+    : semester === 'fullYear' ? `${academicYear}-1${getLang() === 'zh-Hant' ? '、' : ' & '}${academicYear}-2`
+    : `${academicYear}-${semester === 'first' ? 1 : 2}`;
   return t('AY {year} · {semester} ({code})', { year: academicYear, semester: SEMESTER_LABEL[semester], code });
 }
 

@@ -2,7 +2,7 @@
 import type { Semester, TradeStatus } from '../../contracts';
 import type { BuyerQuery } from './matching';
 
-const SEMESTERS: Semester[] = ['first', 'second', 'summer'];
+const SEMESTERS: Semester[] = ['first', 'second', 'fullYear', 'summer'];
 const STATUSES: TradeStatus[] = ['available', 'reserved', 'sold'];
 
 function posInt(v: string | null, min: number, max: number): number | undefined {
