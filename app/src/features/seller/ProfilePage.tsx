@@ -23,7 +23,7 @@ export function ProfilePage({ services, navigate }: PageDeps) {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const favoriteCount = useFavoriteCount(load.state === 'done' ? load.me?.id : null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [tab, setTab] = useState<'published' | 'drafts'>('published');
+  const [tab, setTab] = useState<'published' | 'drafts' | 'unlisted'>('published');
   /** 點上方數字後要捲到哪裡（畫面更新後才捲） */
   const [jump, setJump] = useState<{ to: 'listings' | 'sold'; n: number } | null>(null);
   const listRef = useRef<HTMLElement>(null);
@@ -86,10 +86,13 @@ export function ProfilePage({ services, navigate }: PageDeps) {
   // 已售出的書排到最下面（其餘維持原本順序），方便找還在賣的書
   const published = listings.filter((l) => l.publicationStatus === 'published')
     .sort((a, b) => Number(a.tradeStatus === 'sold') - Number(b.tradeStatus === 'sold'));
-  const drafts = listings.filter((l) => l.publicationStatus !== 'published');
+  const drafts = listings.filter((l) => l.publicationStatus === 'draft' || l.publicationStatus === 'pendingPayment');
+  const unlisted = listings.filter((l) => l.publicationStatus === 'unlisted');
   const active = published.filter((l) => l.tradeStatus !== 'sold').length;
-  const sold = published.filter((l) => l.tradeStatus === 'sold').length;
-  const shown = tab === 'published' ? published : drafts;
+  const sold = listings.filter((l) => l.tradeStatus === 'sold' && (l.publicationStatus === 'published' || l.publicationStatus === 'unlisted')).length;
+  // 已下架分頁只在有書時出現；最後一本重新上架後回到已發布
+  const currentTab = tab === 'unlisted' && unlisted.length === 0 ? 'published' : tab;
+  const shown = currentTab === 'published' ? published : currentTab === 'drafts' ? drafts : unlisted;
 
   return (
     <div className="proto-page">
@@ -133,12 +136,13 @@ export function ProfilePage({ services, navigate }: PageDeps) {
           <Button variant="text" onClick={() => navigate('/sell')}>Sell a book</Button>
         </div>
         <div className="proto-tabs" role="group" aria-label={t('Listing type')}>
-          <Chip selected={tab === 'published'} onClick={() => setTab('published')}>{t('Published ({n})', { n: published.length })}</Chip>
-          <Chip selected={tab === 'drafts'} onClick={() => setTab('drafts')}>{t('Drafts ({n})', { n: drafts.length })}</Chip>
+          <Chip selected={currentTab === 'published'} onClick={() => setTab('published')}>{t('Published ({n})', { n: published.length })}</Chip>
+          <Chip selected={currentTab === 'drafts'} onClick={() => setTab('drafts')}>{t('Drafts ({n})', { n: drafts.length })}</Chip>
+          {unlisted.length > 0 && <Chip selected={currentTab === 'unlisted'} onClick={() => setTab('unlisted')}>{t('Unlisted ({n})', { n: unlisted.length })}</Chip>}
         </div>
         {shown.length === 0 ? (
           <EmptyState
-            title={tab === 'published' ? 'No published books yet' : 'No drafts'}
+            title={currentTab === 'published' ? 'No published books yet' : 'No drafts'}
             actionLabel="Sell a book" onAction={() => navigate('/sell')}
           />
         ) : (
@@ -146,7 +150,12 @@ export function ProfilePage({ services, navigate }: PageDeps) {
             {shown.map((l) => l.publicationStatus === 'published' ? (
               <ListingCard
                 key={l.id} listing={l} href={`/books/${encodeURIComponent(l.id)}`} navigate={navigate}
-                footer={<TradeControls listing={l} services={services} onChanged={replace} />}
+                footer={<TradeControls listing={l} services={services} onChanged={replace} onEdit={() => navigate(`/sell/${encodeURIComponent(l.id)}/edit`)} />}
+              />
+            ) : l.publicationStatus === 'unlisted' ? (
+              <ListingCard
+                key={l.id} listing={l} href={`/books/${encodeURIComponent(l.id)}`} navigate={navigate}
+                footer={<RelistControl listing={l} services={services} onChanged={replace} />}
               />
             ) : (
               <ListingCard
@@ -193,7 +202,7 @@ export function ProfilePage({ services, navigate }: PageDeps) {
 const NEXT: Record<TradeStatus, TradeStatus[]> = { available: ['reserved', 'sold'], reserved: ['available', 'sold'], sold: [] };
 const ACTION_LABEL: Record<TradeStatus, string> = tRecord({ available: 'Mark available', reserved: 'Mark reserved', sold: 'Mark sold' });
 
-function TradeControls({ listing, services, onChanged }: { listing: Listing; services: PageDeps['services']; onChanged: (l: Listing) => void }) {
+function TradeControls({ listing, services, onChanged, onEdit }: { listing: Listing; services: PageDeps['services']; onChanged: (l: Listing) => void; onEdit: () => void }) {
   const [busy, setBusy] = useState<TradeStatus | null>(null);
   const [confirmSold, setConfirmSold] = useState(false);
   const [error, setError] = useState<string>();
@@ -210,7 +219,14 @@ function TradeControls({ listing, services, onChanged }: { listing: Listing; ser
     else setError(r.error.message);
   }
 
-  if (listing.tradeStatus === 'sold') return <span className="proto-hint">{t('Sold is final in this MVP.')}</span>;
+  if (listing.tradeStatus === 'sold') {
+    return (
+      <div className="proto-trade-controls">
+        <span className="proto-hint">{t('Sold is final in this MVP.')}</span>
+        <UnlistControl listing={listing} services={services} onChanged={onChanged} />
+      </div>
+    );
+  }
   return (
     <div className="proto-trade-controls">
       <span className="sr-only">{t('Now: {status}.', { status: TRADE_STATUS_META[listing.tradeStatus].label })}</span>
@@ -220,7 +236,58 @@ function TradeControls({ listing, services, onChanged }: { listing: Listing; ser
         </Button>
       ))}
       {confirmSold && <Button variant="text" onClick={() => setConfirmSold(false)}>Cancel</Button>}
+      {!confirmSold && services.catalog.updatePublishedListing && (
+        <Button variant="text" icon="pencil" disabled={busy !== null} onClick={onEdit}>Edit book</Button>
+      )}
+      {!confirmSold && <UnlistControl listing={listing} services={services} onChanged={onChanged} />}
       {error && <p className="proto-error" role="alert">{tr(error)}</p>}
     </div>
+  );
+}
+
+/** 下架：按一次出現確認，再按才下架（可重新上架，所以不用像「已售出」那樣警告是終態） */
+function UnlistControl({ listing, services, onChanged }: { listing: Listing; services: PageDeps['services']; onChanged: (l: Listing) => void }) {
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  if (!services.catalog.unlistListing) return null;
+
+  async function unlist() {
+    if (busy || !services.catalog.unlistListing) return;
+    setBusy(true); setError(undefined);
+    const r = await services.catalog.unlistListing(listing.id);
+    setBusy(false);
+    if (r.ok) { setConfirm(false); onChanged(r.data); } else setError(r.error.message);
+  }
+
+  if (!confirm) return <Button variant="text" icon="close" onClick={() => setConfirm(true)}>Unlist</Button>;
+  return (
+    <div className="proto-unlist-confirm" role="group" aria-label={t('Unlist this book?')}>
+      <p className="proto-hint">{t('Unlisted books disappear from search and can’t be opened by others. Chats stay. You can relist it later for free.')}</p>
+      <div className="proto-trade-controls">
+        <Button loading={busy} onClick={unlist}>Confirm unlist</Button>
+        <Button variant="text" disabled={busy} onClick={() => setConfirm(false)}>Cancel</Button>
+      </div>
+      {error && <p className="proto-error" role="alert">{tr(error)}</p>}
+    </div>
+  );
+}
+
+function RelistControl({ listing, services, onChanged }: { listing: Listing; services: PageDeps['services']; onChanged: (l: Listing) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  async function relist() {
+    if (busy || !services.catalog.relistListing) return;
+    setBusy(true); setError(undefined);
+    const r = await services.catalog.relistListing(listing.id);
+    setBusy(false);
+    if (r.ok) onChanged(r.data); else setError(r.error.message);
+  }
+  return (
+    <>
+      <span className="proto-hint">{t('Unlisted · only you can see it')}</span>
+      {services.catalog.relistListing && <Button variant="secondary" loading={busy} onClick={relist}>Relist</Button>}
+      {error && <p className="proto-error" role="alert">{tr(error)}</p>}
+    </>
   );
 }

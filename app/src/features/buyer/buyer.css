@@ -195,3 +195,6 @@
 .buyer-privacy { line-height: 1.6; }
 .buyer-privacy h2 { margin: var(--space-2) 0 var(--space-1); font-size: var(--fs-lg); font-weight: var(--fw-semibold); color: var(--color-ink); }
 .buyer-privacy ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; color: var(--color-ink); }
+
+/* 賣家剛修改書本內容（2026-12-05） */
+.buyer-updated { display: flex; gap: var(--space-2); align-items: center; margin: 0; padding: var(--space-3); border-radius: var(--radius-button); background: var(--color-card); color: var(--color-ink); font-size: var(--fs-body-sm); font-weight: var(--fw-semibold); }

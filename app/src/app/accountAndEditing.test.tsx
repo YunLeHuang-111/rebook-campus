@@ -96,3 +96,48 @@ it('the sign-in page offers password sign-in after a password is set', async () 
   await click('Sign in');
   await waitFor(() => expect(window.location.pathname).toBe('/'));
 });
+
+it('a seller edits a listed book from its page without republishing', async () => {
+  const services = createServices();
+  expect((await services.auth.selectDemoUser(DEMO_PEOPLE.doris)).ok).toBe(true);
+  open('/books/stub-econ-8-doris');
+  render(<App services={services} />);
+  await click('Edit');
+  await waitFor(() => expect(window.location.pathname).toBe('/sell/stub-econ-8-doris/edit'));
+  await screen.findByRole('heading', { name: 'Edit listed book' });
+  expect(screen.queryByRole('button', { name: 'Preview listing' })).toBeNull();
+  expect((screen.getByLabelText('Book title') as HTMLInputElement).disabled).toBe(true);
+  expect((screen.getByLabelText('Edition') as HTMLInputElement).disabled).toBe(true);
+  expect((screen.getByLabelText('Author (optional)') as HTMLInputElement).disabled).toBe(true);
+  fill('Price (NT$)', '');
+  await click('Save changes');
+  await screen.findByText(/Fix 1 item before saving/);
+  fill('Price (NT$)', '850');
+  await click('Save changes');
+  await waitFor(() => expect(window.location.pathname).toBe('/books/stub-econ-8-doris'));
+  await screen.findByText('Book details updated.');
+  await screen.findByText(/850/);
+  const l = await services.catalog.getListing('stub-econ-8-doris');
+  expect(l.ok && [l.data.priceTwd, l.data.publicationStatus]).toEqual([850, 'published']);
+});
+
+it('a seller unlists a book from My profile and relists it', async () => {
+  const services = createServices();
+  expect((await services.auth.selectDemoUser(DEMO_PEOPLE.doris)).ok).toBe(true);
+  open('/profile');
+  render(<App services={services} />);
+  await screen.findByRole('heading', { name: 'My listings' });
+  fireEvent.click((await screen.findAllByRole('button', { name: /^Unlist$/ }))[0]);
+  await click('Confirm unlist');
+  await click(/^Unlisted \(1\)$/);
+  await screen.findByText('Unlisted · only you can see it');
+  const after = await services.catalog.search({ keyword: '' });
+  expect(after.ok && after.data.every((l) => l.publicationStatus === 'published')).toBe(true);
+  const own = await services.catalog.getOwnListings();
+  const off = own.ok ? own.data.find((l) => l.publicationStatus === 'unlisted') : undefined;
+  expect(off).toBeTruthy();
+  await click('Relist');
+  await waitFor(() => expect(screen.queryByText('Unlisted · only you can see it')).toBeNull());
+  const r = await services.catalog.getListing(off!.id);
+  expect(r.ok && r.data.publicationStatus).toBe('published');
+});
