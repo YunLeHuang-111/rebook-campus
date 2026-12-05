@@ -145,6 +145,37 @@ describe('cloudSync', () => {
     expect([...tables.rebook_messages.keys()]).toEqual(['msg-1']);
   });
 
+  it('賣家下架後，別人的瀏覽器也看不到（雲端讀不到就標成下架）', async () => {
+    const { db, tables } = fakeCloud();
+    useBrowser('amy');
+    write(LS, [book('listing-a1', A)]); write(CONV, []); write(MSG, []);
+    const amy = syncer(db, { id: A, displayName: 'Amy' });
+    await amy.syncCatalog(true);
+    useBrowser('ben');
+    write(LS, []); write(CONV, []); write(MSG, []);
+    const ben = syncer(db, { id: B, displayName: 'Ben' });
+    await ben.syncCatalog(true);
+    expect(read<Listing[]>(LS).map((l) => l.publicationStatus)).toEqual(['published']);
+
+    // Amy 下架：雲端那列變成未發布，RLS 讓 Ben 讀不到（假雲端用過濾模擬）
+    useBrowser('amy');
+    write(LS, [book('listing-a1', A, { publicationStatus: 'unlisted', updatedAt: '2026-12-05T00:00:00.000Z' })]);
+    await amy.syncCatalog(true);
+    expect(tables.rebook_listings.get('listing-a1')?.published).toBe(false);
+    const hidden: CloudDb = { ...db, async select<T>(table: string) { return ((await db.select<Record<string, unknown>>(table)) ?? []).filter((r) => table !== 'rebook_listings' || r.published) as T[]; } };
+    useBrowser('ben');
+    await syncer(hidden, { id: B, displayName: 'Ben' }).syncCatalog(true);
+    expect(read<Listing[]>(LS).map((l) => l.publicationStatus)).toEqual(['unlisted']);
+
+    // 重新上架 → Ben 又看得到
+    useBrowser('amy');
+    write(LS, [book('listing-a1', A, { publicationStatus: 'published', updatedAt: '2026-12-05T01:00:00.000Z' })]);
+    await amy.syncCatalog(true);
+    useBrowser('ben');
+    await syncer(hidden, { id: B, displayName: 'Ben' }).syncCatalog(true);
+    expect(read<Listing[]>(LS).map((l) => l.publicationStatus)).toEqual(['published']);
+  });
+
   it('沒有登入政大帳號就不連線', async () => {
     let calls = 0;
     const db: CloudDb = { async select() { calls++; return []; }, async upsert() { calls++; return true; } };

@@ -23,6 +23,8 @@ export interface ListingFormPageProps extends PageDeps {
 
 // 原始圖最大 15 MB；存下來的是壓縮後的 JPEG（imageCompress.ts）
 const COVER_SIZE = { maxSide: 1600, maxBytes: 400 * 1024 };
+/** 存好已刊登的書後，書本頁顯示一次「已更新」 */
+export const LISTING_UPDATED_KEY = 'rebook.listing.updated';
 const CHAPTER_PHOTO_SIZE = { maxSide: 1400, maxBytes: 180 * 1024 };
 const MAX_UPLOAD_MB = MAX_UPLOAD_BYTES / 1024 / 1024;
 
@@ -107,6 +109,8 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
   const [form, setForm] = useState<Form>(EMPTY);
   const [revision, setRevision] = useState<number>();
   const [loading, setLoading] = useState(Boolean(draftId));
+  /** 4 號 2026-12-05：編輯已刊登的書（直接更新，不用再付上架費） */
+  const [published, setPublished] = useState(false);
   const [loadError, setLoadError] = useState<{ message: string; code: string }>();
   const [errors, setErrors] = useState<PublishErrors>({});
   const [saving, setSaving] = useState<'draft' | 'preview' | null>(null);
@@ -123,7 +127,12 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
       if (!alive) return;
       setLoading(false);
       if (!r.ok) { setLoadError(r.error); return; }
-      if (r.data.publicationStatus === 'published') { setLoadError({ code: 'CONFLICT', message: t('This listing is already published and cannot be edited here.') }); return; }
+      if (r.data.publicationStatus === 'unlisted') { setLoadError({ code: 'CONFLICT', message: t('This book is unlisted. Relist it from My profile before editing.') }); return; }
+      if (r.data.publicationStatus === 'published') {
+        if (!services.catalog.updatePublishedListing) { setLoadError({ code: 'CONFLICT', message: t('This listing is already published and cannot be edited here.') }); return; }
+        if (r.data.tradeStatus === 'sold') { setLoadError({ code: 'CONFLICT', message: t('This book is sold, so its details can’t be changed.') }); return; }
+        setPublished(true);
+      }
       setForm(fromListing(r.data));
       setRevision(r.data.revision);
     });
@@ -174,6 +183,23 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
     }
   }
 
+  /** 已刊登的書：先跑完整檢查，再直接更新；成功後回到書本頁 */
+  async function saveChanges() {
+    if (saving || !draftId || revision === undefined || !services.catalog.updatePublishedListing) return;
+    setServerError(undefined);
+    setNotice(undefined);
+    const e = validateForm(form);
+    setErrors(e);
+    if (Object.keys(e).length) { requestAnimationFrame(() => summaryRef.current?.focus()); return; }
+    setSaving('preview');
+    const r = await services.catalog.updatePublishedListing(draftId, toDraftInput(form, draftId), revision);
+    setSaving(null);
+    if (!r.ok) { setServerError(`${r.error.message} (${r.error.code})`); return; }
+    setRevision(r.data.revision);
+    try { sessionStorage.setItem(LISTING_UPDATED_KEY, r.data.id); } catch { /* ignore */ }
+    navigate(`/books/${encodeURIComponent(r.data.id)}`);
+  }
+
   async function save(kind: 'draft' | 'preview') {
     if (saving) return;
     setServerError(undefined);
@@ -200,7 +226,7 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
   if (loadError) {
     return (
       <div className="proto-page">
-        <ErrorState title="Can’t open this draft" message={loadError.message} code={loadError.code} actionLabel="Start a new listing" onAction={() => navigate('/sell')} />
+        <ErrorState title={published ? 'Can’t edit this book' : 'Can’t open this draft'} message={loadError.message} code={loadError.code} actionLabel="Start a new listing" onAction={() => navigate('/sell')} />
       </div>
     );
   }
@@ -211,14 +237,16 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
   return (
     <div className="proto-page">
       <header className="proto-sell-header">
-        <h1>{t(draftId ? 'Edit draft' : 'Sell a book')}</h1>
+        <h1>{t(published ? 'Edit listed book' : draftId ? 'Edit draft' : 'Sell a book')}</h1>
         <Icon name="book" size={30} />
       </header>
       <p className="proto-sub">{t('Your next chapter starts with someone else.')}</p>
 
       {errorList.length > 0 && (
         <div className="proto-summary-errors" role="alert" tabIndex={-1} ref={summaryRef}>
-          <p>{t(errorList.length > 1 ? 'Fix {n} items before preview:' : 'Fix {n} item before preview:', { n: errorList.length })}</p>
+          <p>{published
+            ? t(errorList.length > 1 ? 'Fix {n} items before saving:' : 'Fix {n} item before saving:', { n: errorList.length })
+            : t(errorList.length > 1 ? 'Fix {n} items before preview:' : 'Fix {n} item before preview:', { n: errorList.length })}</p>
           <ul>{[...new Set(errorList)].slice(0, 8).map((m) => <li key={m}>{tr(m)}</li>)}</ul>
         </div>
       )}
@@ -234,12 +262,13 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
       </div>
       {coverError && <p className="proto-error" role="alert">{coverError}</p>}
 
-      <TextField label="Book title" value={form.title} onChange={(v) => set('title', v)} maxLength={200} error={err('title')} />
+      {published && <p className="proto-meta-row" role="note"><Icon name="info" size={20} /> {t('Title, author and edition can’t be changed after listing. If they’re wrong, unlist this book and list it again.')}</p>}
+      <TextField label="Book title" value={form.title} onChange={(v) => set('title', v)} maxLength={200} error={err('title')} disabled={published} />
       <div className="proto-two">
-        <TextField label="Edition" value={form.edition} onChange={(v) => set('edition', v)} placeholder="e.g. 8th edition" maxLength={100} error={err('edition')} />
+        <TextField label="Edition" value={form.edition} onChange={(v) => set('edition', v)} placeholder="e.g. 8th edition" maxLength={100} error={err('edition')} disabled={published} />
         <TextField label="Price (NT$)" value={form.price} onChange={(v) => set('price', v.replace(/[^\d]/g, ''))} inputMode="numeric" placeholder="e.g. 900" maxLength={6} error={err('price')} hint="Book price, not the listing fee" />
       </div>
-      <TextField label="Author (optional)" value={form.author} onChange={(v) => set('author', v)} maxLength={100} error={err('author')} />
+      <TextField label="Author (optional)" value={form.author} onChange={(v) => set('author', v)} maxLength={100} error={err('author')} disabled={published} />
       <div className="proto-textarea">
         <label htmlFor="sell-desc">{t('Description (optional)')}</label>
         <textarea id="sell-desc" value={form.description} maxLength={2000} onChange={(e) => set('description', e.target.value)} aria-invalid={err('description') ? true : undefined} />
@@ -360,16 +389,31 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
         <p className="proto-meta-row"><Icon name="pin" size={20} /> {t('NCCU campus pickup · arrange in chat')}</p>
       </section>
 
-      <MockNotice title="Publishing needs a listing fee">
-        <p>{t('Preview checks your listing. It goes public only after the listing fee is paid (mock payment). The trade light is set later from your profile.')}</p>
-      </MockNotice>
+      {published ? (
+        <MockNotice title="Changes go live right away">
+          <p>{t('You can change the price, photos, description, course records, chapter condition and defects. Your book stays listed and keeps its trade status. No new listing fee. Buyers who saved it or are chatting with you will see the new details.')}</p>
+        </MockNotice>
+      ) : (
+        <MockNotice title="Publishing needs a listing fee">
+          <p>{t('Preview checks your listing. It goes public only after the listing fee is paid (mock payment). The trade light is set later from your profile.')}</p>
+        </MockNotice>
+      )}
 
       <div className="proto-sticky-actions">
         {serverError && <p className="proto-error" role="alert">{tr(serverError)}</p>}
         {notice && <p className="proto-hint" role="status">{notice}</p>}
         <div className="proto-row-actions">
-          <Button variant="secondary" loading={saving === 'draft'} disabled={saving !== null} onClick={() => save('draft')}>Save draft</Button>
-          <Button loading={saving === 'preview'} disabled={saving !== null} onClick={() => save('preview')}>Preview listing</Button>
+          {published ? (
+            <>
+              <Button variant="secondary" disabled={saving !== null} onClick={() => navigate(`/books/${encodeURIComponent(draftId ?? '')}`)}>Cancel</Button>
+              <Button loading={saving === 'preview'} disabled={saving !== null} onClick={saveChanges}>Save changes</Button>
+            </>
+          ) : (
+            <>
+              <Button variant="secondary" loading={saving === 'draft'} disabled={saving !== null} onClick={() => save('draft')}>Save draft</Button>
+              <Button loading={saving === 'preview'} disabled={saving !== null} onClick={() => save('preview')}>Preview listing</Button>
+            </>
+          )}
         </div>
       </div>
     </div>

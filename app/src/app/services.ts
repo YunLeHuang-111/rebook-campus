@@ -145,7 +145,7 @@ export function createServices(): Services {
       seedListings: getSeedListings,
       nameOf: (id) => findUser(id)?.displayName ?? nccuNameOf(id) ?? cloudNameOf(id) ?? '',
     });
-    wrapWithSync(catalog, cloud.syncCatalog, ['search', 'getListing', 'getOwnListings'], ['saveDraft', 'setTradeStatus', 'submitForPayment', 'publishPaidDraft']);
+    wrapWithSync(catalog, cloud.syncCatalog, ['search', 'getListing', 'getOwnListings'], ['saveDraft', 'setTradeStatus', 'submitForPayment', 'publishPaidDraft', 'updatePublishedListing', 'unlistListing', 'relistListing']);
     wrapWithSync(chat, cloud.syncChat, ['listConversations', 'listConversationSummaries', 'listMessages'], ['getOrCreateConversation', 'sendMessage']);
   }
   resetters = [catalog.resetDemoData, chat.resetDemoData, async () => resetStubAuth()];

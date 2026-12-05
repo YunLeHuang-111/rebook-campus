@@ -190,7 +190,8 @@ export function canTransitionTradeStatus(from: TradeStatus, to: TradeStatus): bo
   return TRADE_STATUS_TRANSITIONS[from].includes(to);
 }
 
-export type PublicationStatus = 'draft' | 'pendingPayment' | 'published';
+/** unlisted（4 號 2026-12-05）：賣家下架；搜尋不到、其他人打不開，可重新上架（不用再付費） */
+export type PublicationStatus = 'draft' | 'pendingPayment' | 'published' | 'unlisted';
 
 export interface Listing {
   id: Id;
@@ -361,6 +362,16 @@ export interface CatalogService {
    * 冪等：同一 draft＋order 已發布時再呼叫回傳既有結果；以其他 order 重複發布回 CONFLICT。
    */
   publishPaidDraft(draftId: Id, orderId: Id): Promise<Result<Listing>>;
+  /**
+   * 契約補充（4 號，2026-12-05）：選填。賣家修改已刊登（未售出）的書，不用重新刊登或再付上架費。
+   * 書名、作者、版次不能改（回 VALIDATION_ERROR）；其他內容可改。
+   * 需本人、已驗證；修改後內容要通過完整發布驗證；expectedRevision 不符回 CONFLICT；revision+1，維持發布與交易狀態。
+   */
+  updatePublishedListing?(id: Id, input: DraftInput, expectedRevision: number): Promise<Result<Listing>>;
+  /** 契約補充（4 號，2026-12-05）：選填。賣家下架已發布的書（published → unlisted），內容與交易狀態保留 */
+  unlistListing?(id: Id): Promise<Result<Listing>>;
+  /** 重新上架（unlisted → published），內容不變、不用再付上架費；需已驗證 */
+  relistListing?(id: Id): Promise<Result<Listing>>;
 }
 
 /** 5 號實作 */

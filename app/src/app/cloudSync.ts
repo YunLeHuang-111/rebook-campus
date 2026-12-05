@@ -24,7 +24,7 @@ interface ConversationRow { id: string; listing_id: string; buyer_id: string; se
 interface MessageRow { id: string; conversation_id: string; sender_id: string; text: string; created_at: string }
 
 const TRADE = new Set(['available', 'reserved', 'sold']);
-const PUBLICATION = new Set(['draft', 'pendingPayment', 'published']);
+const PUBLICATION = new Set(['draft', 'pendingPayment', 'published', 'unlisted']);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** 本機示範資料的 ID；雲端資料不能覆蓋它們 */
 const LOCAL_ONLY_ID = /^(stub-|demo-|more-|listing-demo-|conv-demo-|msg-demo-|user-demo-)/;
@@ -99,6 +99,13 @@ export function createCloudSync(deps: CloudSyncDeps) {
       const l = byId.get(id);
       if (l && l.sellerId !== r.sellerId) continue; // 不讓雲端資料冒用本機同 ID 的書
       if (!l || r.updatedAt > l.updatedAt) { byId.set(id, r); changed = true; }
+    }
+    // 別人的書雲端已經讀不到（賣家下架）→ 本機也標成下架，搜尋與書本頁就不再顯示
+    for (const l of byId.values()) {
+      if (l.sellerId !== me.id && UUID.test(l.sellerId) && !LOCAL_ONLY_ID.test(l.id) && !remote.has(l.id) && l.publicationStatus === 'published') {
+        byId.set(l.id, { ...l, publicationStatus: 'unlisted' });
+        changed = true;
+      }
     }
     if (changed) catalogStore.write('listings', [...byId.values()]);
 

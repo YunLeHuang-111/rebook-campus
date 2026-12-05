@@ -235,6 +235,40 @@ export function createCatalogService(deps: CatalogDeps, options: CatalogOptions 
     return ok(l);
   }
 
+  /** 表單輸入 → 商品內容欄位（草稿與已發布修改共用） */
+  function fieldsFrom(input: DraftInput, existing: Listing | null) {
+    const edition = input.edition.trim();
+    const previousCourseUses = new Map((existing?.courseUses ?? []).map((c) => [c.id, c]));
+    const courseUses: CourseUse[] = input.courseUses.map((cu) => {
+      const keepId = cu.id && previousCourseUses.has(cu.id) ? cu.id : newId('cu');
+      return {
+        id: keepId,
+        teacherName: cu.teacherName.trim(),
+        courseName: cu.courseName.trim(),
+        academicYear: cu.academicYear,
+        semester: cu.semester,
+        edition,
+        sourceType: 'sellerReported',
+        sourceNote: cu.sourceNote.trim(),
+        ...(cu.department?.trim() ? { department: cu.department.trim().toLowerCase() } : {}),
+      };
+    });
+    return {
+      title: input.title.trim(),
+      author: input.author.trim(),
+      edition,
+      priceTwd: input.priceTwd,
+      description: input.description.trim(),
+      coverUrl: input.coverUrl && input.coverUrl.trim() ? input.coverUrl.trim() : null,
+      courseUses,
+      chapterConditions: input.chapterConditions.map(normalizeChapter).sort((a, b) => a.chapterNumber - b.chapterNumber),
+      chapterDisclosure: input.chapterDisclosure,
+      totalChapters: input.totalChapters,
+      defects: input.defects.map((d) => d.trim()),
+      noKnownDefects: input.noKnownDefects,
+    };
+  }
+
   const service: CatalogServiceImpl = {
     get isPersistent() {
       return storage.isPersistent;
@@ -270,40 +304,8 @@ export function createCatalogService(deps: CatalogDeps, options: CatalogOptions 
       const issues = collectDraftIssues(input);
       if (issues.length) return err('VALIDATION_ERROR', `草稿有 ${issues.length} 項格式錯誤`, issues);
 
-      const edition = input.edition.trim();
       const timestamp = now();
-
-      const buildFields = (existing: Listing | null) => {
-        const previousCourseUses = new Map((existing?.courseUses ?? []).map((c) => [c.id, c]));
-        const courseUses: CourseUse[] = input.courseUses.map((cu) => {
-          const keepId = cu.id && previousCourseUses.has(cu.id) ? cu.id : newId('cu');
-          return {
-            id: keepId,
-            teacherName: cu.teacherName.trim(),
-            courseName: cu.courseName.trim(),
-            academicYear: cu.academicYear,
-            semester: cu.semester,
-            edition,
-            sourceType: 'sellerReported',
-            sourceNote: cu.sourceNote.trim(),
-            ...(cu.department?.trim() ? { department: cu.department.trim().toLowerCase() } : {}),
-          };
-        });
-        return {
-          title: input.title.trim(),
-          author: input.author.trim(),
-          edition,
-          priceTwd: input.priceTwd,
-          description: input.description.trim(),
-          coverUrl: input.coverUrl && input.coverUrl.trim() ? input.coverUrl.trim() : null,
-          courseUses,
-          chapterConditions: input.chapterConditions.map(normalizeChapter).sort((a, b) => a.chapterNumber - b.chapterNumber),
-          chapterDisclosure: input.chapterDisclosure,
-          totalChapters: input.totalChapters,
-          defects: input.defects.map((d) => d.trim()),
-          noKnownDefects: input.noKnownDefects,
-        };
-      };
+      const buildFields = (existing: Listing | null) => fieldsFrom(input, existing);
 
       if (!input.id) {
         if (expectedRevision !== undefined) return err('CONFLICT', '新草稿不應帶版本號');
@@ -330,6 +332,7 @@ export function createCatalogService(deps: CatalogDeps, options: CatalogOptions 
 
       return update(input.id, (current) => {
         if (current.publicationStatus === 'published') return err('CONFLICT', '已發布商品目前不能修改內容');
+        if (current.publicationStatus === 'unlisted') return err('CONFLICT', '已下架的商品不能修改，請先重新上架');
         if (expectedRevision !== undefined && expectedRevision !== current.revision)
           return err('CONFLICT', '草稿已在其他地方被修改，請重新載入後再編輯');
         const merged: Listing = { ...current, ...buildFields(current) };
@@ -372,6 +375,7 @@ export function createCatalogService(deps: CatalogDeps, options: CatalogOptions 
       if (!owned.ok) return owned;
       return update(draftId, (current) => {
         if (current.publicationStatus === 'published') return err('CONFLICT', '這件商品已經發布');
+        if (current.publicationStatus === 'unlisted') return err('CONFLICT', '這件商品已下架，請重新上架');
         if (current.revision !== expectedRevision) return err('CONFLICT', '草稿已被修改，請重新預覽後再付款');
         const valid = validateForPublish(current);
         if (!valid.ok) return valid;
@@ -427,6 +431,68 @@ export function createCatalogService(deps: CatalogDeps, options: CatalogOptions 
       return update(draftId, (current) =>
         ok({ ...current, publicationStatus: 'published', tradeStatus: 'available', updatedAt: timestamp }),
       );
+    },
+
+    /**
+     * 4 號 2026-12-05：賣家修改已刊登的書（價格、照片、說明、課程紀錄、書況、瑕疵），不用重新刊登或再付上架費。
+     * 書名、作者、版次決定「是哪一本書」，刊登後不能改（避免付一次上架費換成另一本書）。
+     * 本人、已驗證、已發布、未售出；修改後的內容必須通過完整發布驗證；revision+1，維持發布與交易狀態。
+     * 發布紀錄（publications）保留原本的訂單，不受影響。
+     */
+    async updatePublishedListing(id, input, expectedRevision) {
+      const user = await verifiedUser();
+      if (!user.ok) return user;
+      if (input.id !== undefined && input.id !== id) return err('VALIDATION_ERROR', '商品 ID 不一致');
+      const issues = collectDraftIssues(input);
+      if (issues.length) return err('VALIDATION_ERROR', `草稿有 ${issues.length} 項格式錯誤`, issues);
+      const list = loadListings();
+      if (!list.ok) return list;
+      const owned = findOwned(list.data, id, user.data);
+      if (!owned.ok) return owned;
+      return update(id, (current) => {
+        if (current.publicationStatus !== 'published') return err('CONFLICT', '這件商品還沒發布，請從草稿編輯');
+        if (current.tradeStatus === 'sold') return err('CONFLICT', '已售出商品不能修改內容');
+        if (expectedRevision !== current.revision) return err('CONFLICT', '商品已在其他地方被修改，請重新載入後再編輯');
+        const merged: Listing = { ...current, ...fieldsFrom(input, current) };
+        const locked = (['title', 'author', 'edition'] as const).filter((f) => merged[f] !== current[f]);
+        if (locked.length) {
+          return err('VALIDATION_ERROR', '刊登後不能修改書名、作者或版次', locked.map((field) => ({ field, message: '刊登後不能修改' })));
+        }
+        if (contentKey(merged) === contentKey(current)) return ok(current);
+        const valid = validateForPublish(merged);
+        if (!valid.ok) return valid;
+        return ok({ ...merged, revision: current.revision + 1, updatedAt: now() });
+      });
+    },
+
+    /** 4 號 2026-12-05：下架（搜尋不到、其他人打不開）。內容、交易狀態、發布紀錄都保留，可重新上架。 */
+    async unlistListing(id) {
+      const user = await currentUser();
+      if (!user.ok) return user;
+      const list = loadListings();
+      if (!list.ok) return list;
+      const owned = findOwned(list.data, id, user.data);
+      if (!owned.ok) return owned;
+      return update(id, (current) => {
+        if (current.publicationStatus === 'unlisted') return ok(current);
+        if (current.publicationStatus !== 'published') return err('CONFLICT', '只有已發布的商品可以下架');
+        return ok({ ...current, publicationStatus: 'unlisted', updatedAt: now() });
+      });
+    },
+
+    /** 重新上架：內容不變，不用再付上架費（當初已付過） */
+    async relistListing(id) {
+      const user = await verifiedUser();
+      if (!user.ok) return user;
+      const list = loadListings();
+      if (!list.ok) return list;
+      const owned = findOwned(list.data, id, user.data);
+      if (!owned.ok) return owned;
+      return update(id, (current) => {
+        if (current.publicationStatus === 'published') return ok(current);
+        if (current.publicationStatus !== 'unlisted') return err('CONFLICT', '只有已下架的商品可以重新上架');
+        return ok({ ...current, publicationStatus: 'published', updatedAt: now() });
+      });
     },
 
     async resetDemoData() {

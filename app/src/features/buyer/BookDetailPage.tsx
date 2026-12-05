@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { isVerified, type BookDetailPageProps, type Conversation, type Listing, type User } from '../../contracts';
+import { isVerified, paths, type BookDetailPageProps, type Conversation, type Listing, type User } from '../../contracts';
 import {
   Badge, BookCover, Button, Card, ChapterConditionList, CourseUseLine, DISCLOSURE_META, EmptyState, conditionSummary, courseText,
   departmentLabel, formatAcademicTerm, teacherText, ErrorState, Icon, LoadingState, PageHeader, TRADE_STATUS_META,
@@ -11,6 +11,7 @@ import { goBack } from './nav';
 import { readLastQuery } from './queryParams';
 import { t, tr } from '../../i18n';
 import { FavoriteButton } from './FavoriteButton';
+import { LISTING_UPDATED_KEY } from '../seller/ListingFormPage';
 
 type Load =
   | { state: 'loading' }
@@ -31,6 +32,10 @@ export function BookDetailPage({ services, navigate, listingId }: BookDetailPage
   const [contacting, setContacting] = useState(false);
   const inFlight = useRef(false);
   const lastQuery = useState(readLastQuery)[0];
+  // 賣家剛改完這本書 → 顯示一次「已更新」
+  const [justUpdated] = useState(() => {
+    try { const v = sessionStorage.getItem(LISTING_UPDATED_KEY) === listingId; if (v) sessionStorage.removeItem(LISTING_UPDATED_KEY); return v; } catch { return false; }
+  });
 
   useEffect(() => {
     let alive = true;
@@ -95,6 +100,7 @@ export function BookDetailPage({ services, navigate, listingId }: BookDetailPage
   const matchedId = queryHasCourse ? listing.courseUses.find((u) => courseUseMatches(u, lastQuery))?.id : undefined;
   const primaryUse = listing.courseUses.find((u) => u.id === matchedId) ?? listing.courseUses[0];
 
+  const canEdit = isOwn && listing.publicationStatus === 'published' && listing.tradeStatus !== 'sold' && Boolean(services.catalog.updatePublishedListing);
   let primary: { label: string; onClick?: () => void; disabled?: boolean; icon?: 'chat' | 'shield' | 'user' };
   if (isOwn) primary = { label: 'View buyer chat', onClick: () => navigate('/messages?filter=selling'), icon: 'chat' };
   else if (existing) primary = { label: listing.tradeStatus === 'sold' ? 'Open existing chat' : 'Continue chat', onClick: () => navigate(chatPath(existing.id)), icon: 'chat' };
@@ -106,6 +112,10 @@ export function BookDetailPage({ services, navigate, listingId }: BookDetailPage
     <div className="buyer-page buyer-detail">
       <PageHeader title="Book details" onBack={() => goBack(navigate, '/search')} />
 
+      {justUpdated && <p className="buyer-updated" role="status"><Icon name="check" size={18} color="currentColor" /> {t('Book details updated.')}</p>}
+      {listing.publicationStatus === 'unlisted' && (
+        <p className="buyer-updated" role="note"><Icon name="info" size={18} color="currentColor" /> {t('Unlisted · only you can see it. Relist it from My profile.')}</p>
+      )}
       <div className="buyer-gallery"><BookCover title={listing.title} coverUrl={listing.coverUrl} size="lg" /></div>
 
       {/* 詳情主區：交易燈號在左側 */}
@@ -197,7 +207,9 @@ export function BookDetailPage({ services, navigate, listingId }: BookDetailPage
         )}
         {contactError && <p className="rb-field__error" role="alert">{tr(contactError)}</p>}
         <div className="buyer-actions__row">
-          <Button variant="secondary" onClick={() => navigate('/condition-guide')}>Guide</Button>
+          {canEdit
+            ? <Button variant="secondary" icon="pencil" onClick={() => navigate(paths.editDraft(listing.id))}>Edit</Button>
+            : <Button variant="secondary" onClick={() => navigate('/condition-guide')}>Guide</Button>}
           <Button
             className="buyer-grow"
             onClick={primary.onClick}
