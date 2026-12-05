@@ -9,7 +9,7 @@ const SOURCES = import.meta.glob(['../services/catalog.ts', '../services/chat.ts
 /** 取出 err(code, '訊息')、add(field, '訊息')、message: '訊息' 裡的中文訊息；${x} 換成數字 */
 function serviceMessages(src: string): string[] {
   const out: string[] = [];
-  const re = /(?:\berr\(\s*'[A-Z_]+',\s*|\badd\(\s*(?:'[^']*'|`[^`]*`|\w+),\s*|\bmessage:\s*)(['`])((?:(?!\1)[^\\n]|\.)*)\1/g;
+  const re = /(?:\berr\(\s*'[A-Z_]+',\s*|\badd\(\s*(?:'[^']*'|`[^`]*`|\w+),\s*|\bmessage:\s*)(['`])((?:(?!\1)[^\\\n]|\\.)*)\1/g;
   for (const m of src.matchAll(re)) {
     const msg = m[2];
     if (!/[一-龥]/.test(msg)) continue;
@@ -22,7 +22,7 @@ function serviceMessages(src: string): string[] {
 describe('catalog／chat service messages', () => {
   it('finds the messages it is meant to check', () => {
     const all = Object.values(SOURCES).flatMap(serviceMessages);
-    expect(all.length).toBeGreaterThan(40);
+    expect(all.length).toBeGreaterThan(70);
     expect(all).toContain('訊息最多 7 字');
   });
 
