@@ -46,6 +46,7 @@ export const EN_FROM_ZH: Record<string, string> = {
   "草稿有 {n} 項格式錯誤": "The draft has {n} format errors",
   "找不到這段對話": "This conversation was not found",
   "訊息不能空白": "Message can't be empty",
+  "使用者": "User",
   "請先完成身分驗證才能傳訊息": "Verify your account before sending messages",
   "請先完成身分驗證才能聯絡賣家": "Verify your account before contacting the seller",
   "這是你自己刊登的書，不能聯絡自己": "This is your own listing — you can't message yourself",
