@@ -73,10 +73,10 @@ describe('display name (no student ID as name)', () => {
     const me = await s.auth.getCurrentUser();
     expect(me.ok && me.data?.displayName).toBe('New student');
     expect((await s.auth.updateDisplayName!('   ')).ok).toBe(false);
-    const r = await s.auth.updateDisplayName!('  黃允樂  ');
-    expect(r.ok && r.data.displayName).toBe('黃允樂');
+    const r = await s.auth.updateDisplayName!('  王小明  ');
+    expect(r.ok && r.data.displayName).toBe('王小明');
     const after = await s.auth.getCurrentUser();
-    expect(after.ok && after.data?.displayName).toBe('黃允樂');
+    expect(after.ok && after.data?.displayName).toBe('王小明');
   });
 });
 
