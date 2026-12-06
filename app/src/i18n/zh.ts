@@ -554,7 +554,7 @@ export const ZH: Record<string, string> = {
   "You’re verified!": "驗證完成！",
   "e.g. 8th edition": "例如：第 8 版",
   "e.g. Cover corner bent": "例如：封面折角",
-  "e.g. Doris Huang": "例如：黃允樂",
+  "e.g. Doris Huang": "例如：王小明",
   "e.g. No. 64, Sec. 2, Zhinan Rd.": "例如：指南路二段 64 號",
   "e.g. Taipei": "例如：台北市",
   "e.g. listed on the syllabus": "例如：課綱上有列",

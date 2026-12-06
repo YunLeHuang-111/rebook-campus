@@ -111,14 +111,14 @@ describe('NCCU email verification (Supabase OTP)', () => {
     const c = await svc.beginVerification('111306001@g.nccu.edu.tw');
     if (!c.ok) throw new Error();
     await svc.verifyCode(c.data.id, '654321');
-    const named = await svc.updateDisplayName!('黃允樂');
-    expect(named.ok && named.data.displayName).toBe('黃允樂');
+    const named = await svc.updateDisplayName!('王小明');
+    expect(named.ok && named.data.displayName).toBe('王小明');
     await svc.selectDemoUser(DEMO_PEOPLE.doris);
     const asDoris = await svc.getCurrentUser();
     expect(asDoris.ok && asDoris.data?.displayName).toBe('Doris Huang');
     await svc.selectDemoUser('supa-user-1');
     const back = await svc.getCurrentUser();
-    expect(back.ok && back.data?.displayName).toBe('黃允樂');
+    expect(back.ok && back.data?.displayName).toBe('王小明');
   });
 });
 
