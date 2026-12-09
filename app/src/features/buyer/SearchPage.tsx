@@ -144,7 +144,7 @@ export function SearchPage({ services, navigate, search = '' }: SearchPageProps)
           <h2 id="refine-heading">{t('Refine your search')}</h2>
           <div className="buyer-filters__actions">
             <Button type="button" variant="text" className="buyer-filters__toggle" onClick={() => setFiltersOpen((open) => !open)} aria-expanded={filtersOpen} aria-label={filtersOpen ? t('Hide filters') : t('More filters')}>
-              <span className={filtersOpen ? 'buyer-filters__triangle is-open' : 'buyer-filters__triangle'} aria-hidden="true" />
+              <span className="buyer-filters__triangle" aria-hidden="true">▼</span>
             </Button>
             <Button type="button" variant="text" onClick={() => setDraft(toDraft({}))}>Reset</Button>
           </div>
