@@ -2,6 +2,7 @@ import type { CourseUse, Listing } from '../../contracts';
 import { BookCover } from '../BookCover';
 import { TradeStatusIndicator } from '../TradeStatusIndicator';
 import { formatTwd } from '../format';
+import { formatEdition } from '../../edition';
 
 export interface BookTileProps {
   listing: Listing;
@@ -33,7 +34,7 @@ export function BookTile({ listing, href, navigate, use }: BookTileProps) {
           <BookCover title={listing.title} coverUrl={listing.coverUrl} size="lg" />
         </span>
         <span className="rb-tile__title">{listing.title}</span>
-        <span className="rb-tile__meta">{listing.edition}</span>
+        <span className="rb-tile__meta">{formatEdition(listing.edition)}</span>
         {shown?.courseName.trim() && <span className="rb-tile__course">{shown.courseName}</span>}
         <span className="rb-tile__price">{formatTwd(listing.priceTwd)}</span>
       </a>

@@ -23,7 +23,7 @@ describe('exact teacher-edition matching (T01/T02)', () => {
   });
 
   it('edition must equal, not substring', () => {
-    expect(ids({ teacherName: STUB_TEACHER_B, edition: '9th edition' })).toEqual(['stub-econ-9-alex']);
+    expect(ids({ teacherName: STUB_TEACHER_B, edition: '9' })).toEqual(['stub-econ-9-alex']);
     expect(ids({ edition: '8th' })).toEqual([]);
   });
 
@@ -32,7 +32,7 @@ describe('exact teacher-edition matching (T01/T02)', () => {
   });
 
   it('wrong edition for teacher gives no result (T02)', () => {
-    expect(ids({ teacherName: STUB_TEACHER_A, edition: '9th edition' })).toEqual([]);
+    expect(ids({ teacherName: STUB_TEACHER_A, edition: '9' })).toEqual([]);
   });
 });
 
@@ -41,7 +41,7 @@ describe('agrees with 5 號 catalog', () => {
     const { matchesQuery } = await import('../../services/catalog');
     const queries = [
       {}, { keyword: 'economics' }, { teacherName: STUB_TEACHER_A }, { teacherName: STUB_TEACHER_A, academicYear: 115, semester: 'first' as const },
-      { courseName: '經濟學', semester: 'second' as const }, { edition: '8th edition' }, { minPrice: 500, maxPrice: 900 }, { tradeStatus: 'sold' as const },
+      { courseName: '經濟學', semester: 'second' as const }, { edition: '8' }, { minPrice: 500, maxPrice: 900 }, { tradeStatus: 'sold' as const },
     ];
     const published = STUB_LISTINGS.filter((l) => l.publicationStatus === 'published');
     for (const q of queries) {

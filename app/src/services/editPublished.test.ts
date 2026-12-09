@@ -22,7 +22,7 @@ function setup() {
 /** 編輯時表單會帶回原本的用書紀錄 ID */
 const same = (l: Listing): Partial<DraftInput> => ({ id: l.id, courseUses: l.courseUses.map((c) => ({ id: c.id, teacherName: c.teacherName, courseName: c.courseName, academicYear: c.academicYear, semester: c.semester, sourceNote: c.sourceNote })) });
 const input = (over: Partial<DraftInput> = {}): DraftInput => ({
-  title: '統計學（示範）', author: '假作者', edition: '第3版', priceTwd: 300, description: '', coverUrl: null,
+  title: '統計學（示範）', author: '假作者', edition: '3', priceTwd: 300, description: '', coverUrl: null,
   courseUses: [{ teacherName: '王示範', courseName: '統計學', academicYear: 115, semester: 'first', sourceNote: '' }],
   chapterConditions: [{ chapterNumber: 1, chapterTitle: 'A', highlighting: 'some', exercises: 'blank', notes: 'none', noteText: '', photoUrls: [] }],
   chapterDisclosure: 'partial', totalChapters: 8, defects: [], noKnownDefects: true, ...over,
@@ -56,7 +56,7 @@ describe('editing a published listing', () => {
     const stale = await svc.updatePublishedListing!(pub.id, input({ ...same(pub), priceTwd: 1 }), pub.revision - 1);
     expect(!stale.ok && stale.error.code).toBe('CONFLICT');
     // 書名、作者、版次刊登後不能改（避免付一次上架費換成另一本書）
-    for (const over of [{ title: '另一本書' }, { author: '別人' }, { edition: '第4版' }]) {
+    for (const over of [{ title: '另一本書' }, { author: '別人' }, { edition: '4' }]) {
       const locked = await svc.updatePublishedListing!(pub.id, input({ ...same(pub), ...over, priceTwd: 100 }), pub.revision);
       expect(!locked.ok && [locked.error.code, locked.error.fields?.map((f) => f.field)]).toEqual(['VALIDATION_ERROR', Object.keys(over)]);
     }

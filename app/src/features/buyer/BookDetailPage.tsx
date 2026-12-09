@@ -11,6 +11,7 @@ import { goBack } from './nav';
 import { readLastQuery } from './queryParams';
 import { t, tr } from '../../i18n';
 import { FavoriteButton } from './FavoriteButton';
+import { formatEdition } from '../../edition';
 import { LISTING_UPDATED_KEY } from '../seller/ListingFormPage';
 
 type Load =
@@ -123,7 +124,7 @@ export function BookDetailPage({ services, navigate, listingId }: BookDetailPage
         <TradeStatusIndicator status={listing.tradeStatus} variant="panel" />
         <div className="buyer-summary__text">
           <h2 className="buyer-summary__title">{listing.title}</h2>
-          <p className="buyer-summary__edition">{listing.edition}{listing.author ? ` · ${listing.author}` : ''}</p>
+          <p className="buyer-summary__edition">{formatEdition(listing.edition)}{listing.author ? ` · ${listing.author}` : ''}</p>
           <p className="buyer-summary__price">{formatTwd(listing.priceTwd)}</p>
           <p className="buyer-summary__status">{status.label}</p>
         </div>
@@ -140,7 +141,7 @@ export function BookDetailPage({ services, navigate, listingId }: BookDetailPage
       {/* Figma「Book details」欄位面板：左標籤、右數值 */}
       <dl className="buyer-details" aria-label={t('Book details')}>
         <div><dt>{t('Author')}</dt><dd className={listing.author.trim() ? undefined : 'buyer-unknown'}>{listing.author.trim() || t('Not provided')}</dd></div>
-        <div><dt>{t('Edition')}</dt><dd>{listing.edition}</dd></div>
+        <div><dt>{t('Edition')}</dt><dd>{formatEdition(listing.edition)}</dd></div>
         <div><dt>{t('Department')}</dt><dd className={primaryUse?.department?.trim() ? undefined : 'buyer-unknown'}>{departmentLabel(primaryUse?.department)}</dd></div>
         <div><dt>{t('Course')}</dt><dd className={primaryUse?.courseName.trim() ? undefined : 'buyer-unknown'}>{primaryUse ? courseText(primaryUse) : t('Not provided')}</dd></div>
         <div><dt>{t('Teacher')}</dt><dd className={primaryUse?.teacherName.trim() ? undefined : 'buyer-unknown'}>{primaryUse ? teacherText(primaryUse) : t('Not provided')}</dd></div>

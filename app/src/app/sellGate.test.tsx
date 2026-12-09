@@ -16,7 +16,7 @@ vi.mock('./authConfig', async (importOriginal) => ({
 afterEach(() => { cleanup(); localStorage.clear(); });
 
 const draft = (): DraftInput => ({
-  title: 'Statistics (demo)', author: 'Demo Author', edition: '3rd edition', priceTwd: 300, description: '', coverUrl: null,
+  title: 'Statistics (demo)', author: 'Demo Author', edition: '3', priceTwd: 300, description: '', coverUrl: null,
   courseUses: [{ teacherName: 'Demo Teacher', courseName: 'Statistics', academicYear: 115, semester: 'first', sourceNote: '' }],
   chapterConditions: [], chapterDisclosure: 'unknown', totalChapters: null, defects: [], noKnownDefects: true,
 });

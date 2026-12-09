@@ -73,6 +73,9 @@ function base(over: Partial<Listing> & Pick<Listing, 'id' | 'sellerId' | 'title'
     totalChapters: null, defects: [], noKnownDefects: false, tradeStatus: 'available', publicationStatus: 'published', revision: 1,
     createdAt: T0, updatedAt: T0, ...over,
   };
+  const normalizeEdition = (value: string) => value.trim().match(/^(?:第)?(\d+)(?:版|(?:st|nd|rd|th) edition)?$/)?.[1] ?? value.trim();
+  l.edition = normalizeEdition(l.edition);
+  l.courseUses = l.courseUses.map((use) => ({ ...use, edition: normalizeEdition(use.edition) }));
   // 沒列瑕疵的範例視為賣家已勾「無已知瑕疵」
   if (over.noKnownDefects === undefined) l.noKnownDefects = l.defects.length === 0;
   return l;

@@ -2,6 +2,7 @@ import type { CourseUse } from '../../contracts';
 import { Badge } from '../Badge';
 import { departmentLabel, formatAcademicTerm } from '../format';
 import { t, tRecord } from '../../i18n';
+import { formatEdition } from '../../edition';
 
 /** 來源只說「賣家填報／示範資料」，絕不寫成老師官方指定。 */
 export const SOURCE_LABEL: Record<CourseUse['sourceType'], string> = tRecord({
@@ -50,7 +51,7 @@ export function CourseUseLine({ use, variant = 'compact', matched }: Props) {
         <div><dt>{t('Department')}</dt><dd className={use.department?.trim() ? undefined : 'rb-unknown'}>{departmentLabel(use.department)}</dd></div>
         <div><dt>{t('Course')}</dt><dd className={use.courseName.trim() ? undefined : 'rb-unknown'}>{courseText(use)}</dd></div>
         <div><dt>{t('Term')}</dt><dd>{formatAcademicTerm(use.academicYear, use.semester)}</dd></div>
-        <div><dt>{t('Edition')}</dt><dd>{use.edition || t('Not provided')}</dd></div>
+        <div><dt>{t('Edition')}</dt><dd>{use.edition ? formatEdition(use.edition) : t('Not provided')}</dd></div>
         <div><dt>{t('Source')}</dt><dd>{SOURCE_LABEL[use.sourceType]}{use.sourceNote ? ` — ${use.sourceNote}` : ''}</dd></div>
       </dl>
     </div>

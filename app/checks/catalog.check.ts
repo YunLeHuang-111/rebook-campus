@@ -40,7 +40,7 @@ const { svc, backend } = makeService();
 const baseInput = (): DraftInput => ({
   title: '  統計學（示範）  ',
   author: '假作者',
-  edition: '第3版',
+  edition: '3',
   priceTwd: 300,
   description: '',
   coverUrl: null,
@@ -64,7 +64,7 @@ export async function run() {
   check('trap: 王示範+115 no acc14-a', s.ok && !s.data.some((l) => l.id === LID.accounting14SellerA), s.ok && s.data.map((l) => l.id));
   s = await svc.search({ teacherName: '陳範例', academicYear: 115, semester: 'first' });
   check('陳範例 115 上 -> acc14-a only', s.ok && s.data.length === 1 && s.data[0].id === LID.accounting14SellerA);
-  s = await svc.search({ teacherName: '王示範', academicYear: 114, semester: 'first', edition: '第14版' });
+  s = await svc.search({ teacherName: '王示範', academicYear: 114, semester: 'first', edition: '14' });
   check('王示範 114 上 14版 -> a,b', s.ok && s.data.map((l) => l.id).sort().join() === [LID.accounting14SellerA, LID.accounting14SellerB].sort().join());
   s = await svc.search({ keyword: '  個體經濟學  ' });
   check('keyword trim excludes pending', s.ok && s.data.length === 1 && s.data[0].id === LID.micro5SellerA);
@@ -105,7 +105,7 @@ export async function run() {
   const draft = d.data;
   check('trimmed', draft.title === '統計學（示範）' && draft.courseUses[0].teacherName === '王示範');
   check('chapters sorted', draft.chapterConditions.map((c) => c.chapterNumber).join() === '1,2');
-  check('courseUse edition + source set by service', draft.courseUses[0].edition === '第3版' && draft.courseUses[0].sourceType === 'sellerReported');
+  check('courseUse edition + source set by service', draft.courseUses[0].edition === '3' && draft.courseUses[0].sourceType === 'sellerReported');
 
   // 重新建立服務（模擬重新整理）資料仍在
   const reloaded = makeService(backend).svc;
@@ -190,7 +190,7 @@ export async function run() {
   check('idempotent same order', again.ok && again.data.id === draft.id && entitlementCalls === callsBefore);
   const other = await svc.publishPaidDraft(draft.id, 'order-9');
   check('other order CONFLICT', !other.ok && other.error.code === 'CONFLICT');
-  s = await svc.search({ keyword: '統計學', teacherName: '王示範', academicYear: 115, semester: 'first', edition: '第3版' });
+  s = await svc.search({ keyword: '統計學', teacherName: '王示範', academicYear: 115, semester: 'first', edition: '3' });
   check('published now searchable', s.ok && s.data.length === 1 && s.data[0].id === draft.id);
 
   // 付款確認期間被修改
