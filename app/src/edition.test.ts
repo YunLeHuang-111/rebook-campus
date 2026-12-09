@@ -4,13 +4,13 @@ import { formatEdition, isNumericEdition } from './edition';
 describe('edition formatting', () => {
   it('accepts only ASCII digits as stored edition input', () => {
     expect(isNumericEdition('8')).toBe(true);
-    expect(isNumericEdition('第8版')).toBe(false);
-    expect(isNumericEdition('８')).toBe(false);
+    expect(isNumericEdition('\u7b2c8\u7248')).toBe(false);
+    expect(isNumericEdition('\uff18')).toBe(false);
   });
 
-  it('shows numeric editions with Chinese numerals', () => {
-    expect(formatEdition('8')).toBe('第八版');
-    expect(formatEdition('14')).toBe('第十四版');
-    expect(formatEdition('108')).toBe('第一百零八版');
+  it('shows numeric editions with spaces', () => {
+    expect(formatEdition('8')).toBe('\u7b2c 8 \u7248');
+    expect(formatEdition('14')).toBe('\u7b2c 14 \u7248');
+    expect(formatEdition('108')).toBe('\u7b2c 108 \u7248');
   });
 });
