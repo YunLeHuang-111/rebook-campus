@@ -62,6 +62,7 @@ export const EN_FROM_ZH: Record<string, string> = {
   "請填寫書名": "Enter the book title",
   "請填寫版次": "Enter the edition",
   "版次只能填寫小寫數字": "Edition must contain digits only",
+  "僅能填入阿拉伯數字": "Arabic numerals only",
   "請填寫老師姓名": "Enter the teacher's name",
   "請填寫課程名稱": "Enter the course name",
   "請選擇劃記程度": "Choose a highlighting level",
