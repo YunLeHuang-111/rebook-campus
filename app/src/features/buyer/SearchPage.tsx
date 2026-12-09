@@ -9,6 +9,7 @@ import { findMatchingCourseUse, hasCourseConditions, searchListings, type BuyerQ
 import { bookPath } from './paths';
 import { parseSearchQuery, rememberLastQuery, searchPath } from './queryParams';
 import { t } from '../../i18n';
+import { formatEdition, isNumericEdition } from '../../edition';
 
 export interface SearchPageProps extends PageDeps {
   /** location.search passed by App (e.g. "?teacher=…&year=115") */
@@ -64,12 +65,12 @@ interface Facets { teachers: string[]; courses: string[]; years: number[]; editi
 function collectFacets(listings: Listing[]): Facets {
   const teachers = new Set<string>(), courses = new Set<string>(), years = new Set<number>(), editions = new Set<string>();
   for (const l of listings) {
-    editions.add(l.edition);
+    if (isNumericEdition(l.edition)) editions.add(l.edition.trim());
     for (const u of l.courseUses) {
       if (u.teacherName.trim()) teachers.add(u.teacherName.trim());
       if (u.courseName.trim()) courses.add(u.courseName.trim());
       if (u.academicYear !== null) years.add(u.academicYear);
-      if (u.edition.trim()) editions.add(u.edition.trim());
+      if (isNumericEdition(u.edition)) editions.add(u.edition.trim());
     }
   }
   const zh = (a: string, b: string) => a.localeCompare(b, 'zh-Hant');
@@ -142,7 +143,7 @@ export function SearchPage({ services, navigate, search = '' }: SearchPageProps)
   const exact = hasCourseConditions(query);
   const deptOptions = DEPARTMENTS.filter((d) => !draft.college || d.collegeId === draft.college).map((d) => ({ value: d.id, label: d.name }));
   const courseSuggestions = [...new Set([...(requiredCoursesOf(draft.department)?.courses ?? []), ...facets.courses])];
-  const editionOptions = [...new Set([...facets.editions, ...(query.edition ? [query.edition] : [])])];
+  const editionOptions = [...new Set([...facets.editions, ...(query.edition && isNumericEdition(query.edition) ? [query.edition] : [])])];
 
   return (
     <div className="buyer-page">
@@ -197,7 +198,7 @@ export function SearchPage({ services, navigate, search = '' }: SearchPageProps)
           value={draft.edition}
           onChange={(v) => set('edition', v)}
           placeholder="Any edition"
-          options={editionOptions.map((e) => ({ value: e, label: e }))}
+          options={editionOptions.map((e) => ({ value: e, label: formatEdition(e) }))}
         />
 
         <PriceRange min={draft.minPrice} max={draft.maxPrice} onChange={(min, max) => setDraft((d) => ({ ...d, minPrice: min, maxPrice: max }))} />

@@ -265,7 +265,7 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
       {published && <p className="proto-meta-row" role="note"><Icon name="info" size={20} /> {t('Title, author and edition can’t be changed after listing. If they’re wrong, unlist this book and list it again.')}</p>}
       <TextField label="Book title" value={form.title} onChange={(v) => set('title', v)} maxLength={200} error={err('title')} disabled={published} />
       <div className="proto-two">
-        <TextField label="Edition" value={form.edition} onChange={(v) => set('edition', v)} placeholder="e.g. 8th edition" maxLength={100} error={err('edition')} disabled={published} />
+        <TextField label="Edition" value={form.edition} onChange={(v) => set('edition', v.replace(/[^\d]/g, ''))} placeholder="e.g. 8" inputMode="numeric" maxLength={100} error={err('edition')} disabled={published} />
         <TextField label="Price (NT$)" value={form.price} onChange={(v) => set('price', v.replace(/[^\d]/g, ''))} inputMode="numeric" placeholder="e.g. 900" maxLength={6} error={err('price')} hint="Book price, not the listing fee" />
       </div>
       <TextField label="Author (optional)" value={form.author} onChange={(v) => set('author', v)} maxLength={100} error={err('author')} disabled={published} />

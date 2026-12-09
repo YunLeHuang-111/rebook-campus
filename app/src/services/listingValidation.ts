@@ -16,6 +16,7 @@ import {
   type Listing,
   type Result,
 } from '../contracts';
+import { isNumericEdition } from '../edition';
 
 const HIGHLIGHTING = ['none', 'some', 'heavy'];
 const EXERCISES = ['blank', 'partial', 'completed'];
@@ -55,6 +56,7 @@ export function collectPublishIssues(x: PublishCheckable): FieldIssue[] {
   else if (charLength(title) > L.titleMax) add('title', `書名最多 ${L.titleMax} 字`);
 
   const edition = x.edition.trim();
+  if (edition && !isNumericEdition(edition)) add('edition', '版次只能填寫小寫數字');
   if (!edition) add('edition', '請填寫版次');
   else if (charLength(edition) > L.editionMax) add('edition', `版次最多 ${L.editionMax} 字`);
 

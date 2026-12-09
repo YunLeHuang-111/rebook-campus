@@ -7,6 +7,7 @@ import { displayNameOf } from '../people';
 import { conditionSummary } from './condition';
 import { CourseUseLine } from './CourseUseLine';
 import { t } from '../../i18n';
+import { formatEdition } from '../../edition';
 
 export interface ListingCardProps {
   listing: Listing;
@@ -47,7 +48,7 @@ export function ListingCard({ listing, href, navigate, matchedUse, mismatch, foo
         <BookCover title={listing.title || t('Untitled')} coverUrl={listing.coverUrl} size="md" />
         <div className="rb-card-listing__info">
           <h3 className="rb-card-listing__title">{listing.title || t('Untitled draft')}</h3>
-          <p className="rb-card-listing__meta">{listing.edition || t('Edition not set')} · {seller}</p>
+          <p className="rb-card-listing__meta">{listing.edition ? formatEdition(listing.edition) : t('Edition not set')} · {seller}</p>
           {shown ? (
             <CourseUseLine use={shown} matched={Boolean(matchedUse)} />
           ) : (

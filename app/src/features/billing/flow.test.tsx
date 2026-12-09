@@ -56,7 +56,7 @@ it('resumes an unverified draft, retries mock checkout and publication, then sea
       window.dispatchEvent(new PopStateEvent('popstate'));
     });
   };
-  const search = { teacherName: 'QA Teacher', courseName: 'QA Course', academicYear: 115, semester: 'first', edition: 'QA Edition' } as const;
+  const search = { teacherName: 'QA Teacher', courseName: 'QA Course', academicYear: 115, semester: 'first', edition: '8' } as const;
   show(paths.sell());
   let view = render(<App services={services} />);
   await screen.findByLabelText('Book title');
@@ -64,7 +64,7 @@ it('resumes an unverified draft, retries mock checkout and publication, then sea
   expect(window.location.pathname).toBe(paths.sell());
 
   fill('Book title', 'QA Chapter Textbook');
-  fill('Edition', 'QA Edition');
+  fill('Edition', '8');
   fill(/Price/, '250');
   fill('Teacher', 'QA Teacher');
   fill('Course', 'QA Course');

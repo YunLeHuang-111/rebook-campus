@@ -68,7 +68,7 @@ const bad: Listing = {
   ...showcase,
   title: '   ',
   priceTwd: 1.5,
-  courseUses: [{ ...showcase.courseUses[0], academicYear: 2025, edition: '第13版' }],
+  courseUses: [{ ...showcase.courseUses[0], academicYear: 2025, edition: '13' }],
   chapterConditions: [...showcase.chapterConditions, { ...showcase.chapterConditions[0] }],
   noKnownDefects: true,
 };
