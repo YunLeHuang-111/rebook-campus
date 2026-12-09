@@ -103,6 +103,7 @@ export function SearchPage({ services, navigate, search = '' }: SearchPageProps)
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [facets, setFacets] = useState<Facets>({ teachers: [], courses: [], years: [], editions: [] });
   const [reloadKey, setReloadKey] = useState(0);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   // URL changed (apply, back/forward) → sync form and fetch
   useEffect(() => { setDraft(toDraft(query)); }, [query]);
@@ -166,10 +167,15 @@ export function SearchPage({ services, navigate, search = '' }: SearchPageProps)
         />
       </form>
 
-      <form className="buyer-filters" onSubmit={apply} aria-labelledby="refine-heading">
+      <form className="buyer-filters" data-open={filtersOpen} onSubmit={apply} aria-labelledby="refine-heading">
         <div className="buyer-filters__heading">
           <h2 id="refine-heading">{t('Refine your search')}</h2>
-          <Button variant="text" onClick={() => setDraft(toDraft({}))}>Reset</Button>
+          <div className="buyer-filters__actions">
+            <Button type="button" variant="text" onClick={() => setFiltersOpen((open) => !open)} aria-expanded={filtersOpen}>
+              {filtersOpen ? 'Hide filters' : 'More filters'}
+            </Button>
+            <Button type="button" variant="text" onClick={() => setDraft(toDraft({}))}>Reset</Button>
+          </div>
         </div>
         <p className="buyer-hint">{t('Teacher and course are optional. When you fill several, they must match the same course record. Year and semester are shown on each book’s page.')}</p>
 
@@ -193,13 +199,17 @@ export function SearchPage({ services, navigate, search = '' }: SearchPageProps)
         <datalist id="buyer-teachers">{facets.teachers.map((t) => <option key={t} value={t} />)}</datalist>
         <TextField label="Course (optional)" value={draft.courseName} onChange={(v) => set('courseName', v)} list="buyer-courses" maxLength={100} autoComplete="off" hint={requiredCoursesOf(draft.department) ? 'Suggestions include this department’s required courses' : undefined} />
         <datalist id="buyer-courses">{courseSuggestions.map((c) => <option key={c} value={c} />)}</datalist>
-        <SelectField
+        <TextField
           label="Book edition"
           value={draft.edition}
-          onChange={(v) => set('edition', v)}
+          onChange={(v) => set('edition', v.replace(/[^\d]/g, ''))}
+          list="buyer-editions"
           placeholder="Any edition"
-          options={editionOptions.map((e) => ({ value: e, label: formatEdition(e) }))}
+          inputMode="numeric"
+          maxLength={100}
+          autoComplete="off"
         />
+        <datalist id="buyer-editions">{editionOptions.map((e) => <option key={e} value={e} label={formatEdition(e)} />)}</datalist>
 
         <PriceRange min={draft.minPrice} max={draft.maxPrice} onChange={(min, max) => setDraft((d) => ({ ...d, minPrice: min, maxPrice: max }))} />
 

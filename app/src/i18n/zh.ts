@@ -99,6 +99,8 @@ export const ZH: Record<string, string> = {
   "Class essentials. New discoveries.": "上課必備，也有新發現。",
   "Classroom payment simulation": "課堂付款模擬",
   "Clear filters": "清除篩選",
+  "More filters": "更多篩選條件",
+  "Hide filters": "收起篩選條件",
   "Code expired": "驗證碼已過期",
   "Code sent to {email}": "驗證碼已寄到 {email}",
   "Code sent to {email} (demo)": "驗證碼已寄到 {email}（示範）",
