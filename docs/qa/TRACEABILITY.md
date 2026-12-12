@@ -7,5 +7,6 @@
 | 6 | #7 | T09、T12、T13、T18 | `app/src/services/mockAuth.test.ts`、`nccuAuth.test.ts` |
 | 6 | #8 | T14–T18 | `app/src/features/billing/flow.test.tsx` |
 | 6 | #9 | T01–T18 | [驗收案例](ACCEPTANCE_CASES.md)、[缺陷](BUG_LOG.md)、[回歸](REGRESSION.md) |
+| 6／真人 User Testing | QA-004 | Task A／T01 | [實測結果](../research/RESULTS.md)、[缺陷](BUG_LOG.md)、狀態：已確認 1 筆 Task A 成功；Task B/C 缺少實測紀錄，未標記 PASS |
 
 Role 6 PR 的提交 SHA 為本次驗收版本。
