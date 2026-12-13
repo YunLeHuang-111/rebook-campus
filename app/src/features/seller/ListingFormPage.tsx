@@ -8,6 +8,7 @@ import {
 } from '../../ui';
 import { validateForPublish, type PublishErrors } from './validation';
 import { MAX_UPLOAD_BYTES, compressImage } from './imageCompress';
+import { ListingProgress } from './ListingProgress';
 import './seller.css';
 import { t, tr } from '../../i18n';
 
@@ -29,7 +30,7 @@ const CHAPTER_PHOTO_SIZE = { maxSide: 1400, maxBytes: 180 * 1024 };
 const MAX_UPLOAD_MB = MAX_UPLOAD_BYTES / 1024 / 1024;
 
 interface CourseRow { key: string; id: string; department: string; teacherName: string; courseName: string; academicYear: string; semester: '' | Semester; sourceNote: string }
-interface ChapterRowForm { key: string; chapterNumber: string; chapterTitle: string; highlighting: HighlightingLevel; exercises: ExercisesLevel; notes: NotesLevel; noteText: string; photoUrls: string[] }
+interface ChapterRowForm { key: string; chapterNumber: string; chapterTitle: string; highlighting: HighlightingLevel | ''; exercises: ExercisesLevel | ''; notes: NotesLevel | ''; noteText: string; photoUrls: string[] }
 interface Form {
   title: string; author: string; edition: string; price: string; description: string; coverUrl: string;
   courses: CourseRow[]; disclosure: ChapterDisclosure; totalChapters: string; chapters: ChapterRowForm[];
@@ -39,7 +40,7 @@ interface Form {
 let keySeq = 0;
 const k = () => `k${++keySeq}`;
 const newCourse = (): CourseRow => ({ key: k(), id: `cu-${Date.now().toString(36)}-${keySeq}`, department: '', teacherName: '', courseName: '', academicYear: '', semester: '', sourceNote: '' });
-const newChapter = (n: number | ''): ChapterRowForm => ({ key: k(), chapterNumber: n === '' ? '' : String(n), chapterTitle: '', highlighting: 'none', exercises: 'blank', notes: 'none', noteText: '', photoUrls: [] });
+const newChapter = (n: number | ''): ChapterRowForm => ({ key: k(), chapterNumber: n === '' ? '' : String(n), chapterTitle: '', highlighting: '', exercises: '', notes: '', noteText: '', photoUrls: [] });
 
 const EMPTY: Form = {
   title: '', author: '', edition: '', price: '', description: '', coverUrl: '',
@@ -55,7 +56,7 @@ function fromListing(l: Listing): Form {
       academicYear: String(u.academicYear ?? ''), semester: u.semester ?? '', sourceNote: u.sourceNote,
     })) : [newCourse()],
     disclosure: l.chapterDisclosure, totalChapters: l.totalChapters ? String(l.totalChapters) : '',
-    chapters: l.chapterConditions.map((c) => ({ key: k(), chapterNumber: String(c.chapterNumber), chapterTitle: c.chapterTitle, highlighting: c.highlighting, exercises: c.exercises, notes: c.notes, noteText: c.noteText, photoUrls: c.photoUrls })),
+    chapters: l.chapterConditions.map((c) => ({ key: k(), chapterNumber: String(c.chapterNumber), chapterTitle: c.chapterTitle, highlighting: c.highlighting ?? '', exercises: c.exercises ?? '', notes: c.notes ?? '', noteText: c.noteText, photoUrls: c.photoUrls })),
     noKnownDefects: noKnown, defectsText: noKnown ? '' : l.defects.join('\n'),
   };
 }
@@ -66,7 +67,7 @@ function toDraftInput(f: Form, id?: string): DraftInput {
   const edition = f.edition.trim();
   // 草稿可不完整：未填的學年度／學期存 null（5 號契約）；id 由服務決定是否沿用
   const courseUses: CourseUseInput[] = f.courses
-    .filter((c) => c.teacherName.trim() || c.courseName.trim() || c.academicYear.trim() || c.semester || c.department)
+    .filter((c) => c.teacherName.trim() || c.courseName.trim() || c.academicYear.trim() || c.semester || c.department || c.sourceNote.trim())
     .map((c) => {
       const year = intOrNaN(c.academicYear);
       return {
@@ -76,8 +77,8 @@ function toDraftInput(f: Form, id?: string): DraftInput {
       };
     });
   const chapterConditions: ChapterCondition[] = f.chapters.map((c) => ({
-    chapterNumber: intOrNaN(c.chapterNumber), chapterTitle: c.chapterTitle.trim(), highlighting: c.highlighting, exercises: c.exercises,
-    notes: c.notes, noteText: c.noteText.trim(), photoUrls: c.photoUrls,
+    chapterNumber: intOrNaN(c.chapterNumber), chapterTitle: c.chapterTitle.trim(), highlighting: c.highlighting || null, exercises: c.exercises || null,
+    notes: c.notes || null, noteText: c.noteText.trim(), photoUrls: c.photoUrls,
   }));
   const total = intOrNaN(f.totalChapters);
   return {
@@ -104,11 +105,61 @@ function validateForm(f: Form): PublishErrors {
   });
 }
 
+function stepErrors(errors: PublishErrors, step: 1 | 2 | 3): PublishErrors {
+  return Object.fromEntries(Object.entries(errors).filter(([key]) => {
+    if (step === 1) return ['title', 'edition', 'price', 'author', 'description'].includes(key);
+    if (step === 2) return key === 'courseUses' || key.startsWith('course.');
+    return key === 'chapters' || key === 'totalChapters' || key === 'defects' || key.startsWith('chapter.');
+  }));
+}
+
+const ACTIVE_DRAFT_KEY = 'rebook.sell.active-draft';
+
+// Keep only unsaved editor input for an interrupted catalog write in this tab.
+// The catalog remains the source of saved drafts and checks ownership/revision.
+function recoveryKey(sellerId: string, draftId?: string) {
+  return `rebook.sell.pending.${sellerId}.${draftId ?? 'new'}`;
+}
+
+function hasDraftToRestore(): boolean {
+  try {
+    return Object.keys(localStorage).some((key) => key.startsWith(`${ACTIVE_DRAFT_KEY}.`)) ||
+      Object.keys(sessionStorage).some((key) => key.startsWith('rebook.sell.pending.'));
+  } catch { return false; }
+}
+
+function recoverForm(sellerId: string, draftId?: string, revision?: number): Form | undefined {
+  try {
+    const pending = sessionStorage.getItem(recoveryKey(sellerId, draftId));
+    if (!pending) return;
+    const saved = JSON.parse(pending) as { form: Form; revision?: number };
+    if (saved.revision === revision) return saved.form;
+  } catch { /* The saved catalog revision can still be loaded. */ }
+}
+
+function rememberDraft(listing: Pick<Listing, 'id' | 'sellerId'>, step: number) {
+  try {
+    localStorage.setItem(`${ACTIVE_DRAFT_KEY}.${listing.sellerId}`, JSON.stringify({ id: listing.id, step }));
+  } catch { /* The catalog still owns the saved draft. */ }
+}
+
+function replaceStepInUrl(step: number) {
+  const url = new URL(window.location.href);
+  url.searchParams.set('step', String(step));
+  window.history.replaceState(window.history.state, '', url);
+}
+
 export function ListingFormPage({ services, navigate, search = '', draftId: routeDraftId }: ListingFormPageProps) {
-  const draftId = useMemo(() => routeDraftId ?? new URLSearchParams(search).get('draftId') ?? undefined, [routeDraftId, search]);
+  const requestedId = useMemo(() => routeDraftId ?? new URLSearchParams(search).get('draftId') ?? undefined, [routeDraftId, search]);
+  const [resumedId, setResumedId] = useState<string>();
+  const draftId = requestedId ?? resumedId;
   const [form, setForm] = useState<Form>(EMPTY);
+  const [step, setStep] = useState<1 | 2 | 3>(() => {
+    const value = Number(new URLSearchParams(search).get('step'));
+    return value === 2 || value === 3 ? value : 1;
+  });
   const [revision, setRevision] = useState<number>();
-  const [loading, setLoading] = useState(Boolean(draftId));
+  const [loading, setLoading] = useState(() => Boolean(draftId) || hasDraftToRestore());
   /** 4 號 2026-12-05：編輯已刊登的書（直接更新，不用再付上架費） */
   const [published, setPublished] = useState(false);
   const [loadError, setLoadError] = useState<{ message: string; code: string }>();
@@ -118,30 +169,191 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
   const [serverError, setServerError] = useState<string>();
   const [coverError, setCoverError] = useState<string>();
   const [chapterPhotoErrors, setChapterPhotoErrors] = useState<Record<number, string>>({});
+  const [autoSaveState, setAutoSaveState] = useState<'idle' | 'pending' | 'saving' | 'saved'>('idle');
   const summaryRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef(form);
+  const draftIdRef = useRef<string | undefined>(undefined);
+  const ownerRef = useRef<string | undefined>(undefined);
+  const editorOwnerRef = useRef<Promise<string | undefined> | undefined>(undefined);
+  const mountedRef = useRef(true);
+  const revisionRef = useRef(revision);
+  const stepRef = useRef(step);
+  const autoSaveEnabledRef = useRef(false);
+  const autoSaveQueuedRef = useRef(false);
+  const autoSavePromiseRef = useRef<Promise<boolean> | null>(null);
+  const autoSaveTimerRef = useRef<number | null>(null);
+  const savedFormKeyRef = useRef<string | undefined>(undefined);
+  formRef.current = form;
+  stepRef.current = step;
+
+  useEffect(() => {
+    let alive = true;
+    const owner = services.auth.getCurrentUser().then((user) => user.ok ? user.data?.id : undefined);
+    editorOwnerRef.current = owner;
+    if (requestedId) return;
+    void owner.then(async (sellerId) => {
+      try {
+        if (!alive || !sellerId || autoSaveEnabledRef.current) return;
+        const saved = localStorage.getItem(`${ACTIVE_DRAFT_KEY}.${sellerId}`);
+        const { id, step } = saved ? JSON.parse(saved) : {};
+        if (typeof id === 'string') {
+          const listing = await services.catalog.getListing(id);
+          if (!alive || autoSaveEnabledRef.current) return;
+          if (listing.ok && listing.data.sellerId === sellerId &&
+            ['draft', 'pendingPayment'].includes(listing.data.publicationStatus)) {
+            setStep(step === 2 || step === 3 ? step : 1);
+            setResumedId(id);
+            return;
+          }
+        }
+        const pending = recoverForm(sellerId);
+        if (pending) {
+          ownerRef.current = sellerId;
+          autoSaveEnabledRef.current = true;
+          setForm(pending);
+        }
+      } catch { /* Missing or invalid navigation metadata. */ }
+      finally { if (alive) setLoading(false); }
+    });
+    return () => { alive = false; };
+  }, [requestedId, services]);
 
   useEffect(() => {
     if (!draftId) return;
+    if (draftIdRef.current === draftId && autoSaveEnabledRef.current) return;
     let alive = true;
+    setLoading(true);
     services.catalog.getListing(draftId).then((r) => {
       if (!alive) return;
       setLoading(false);
       if (!r.ok) { setLoadError(r.error); return; }
+      draftIdRef.current = r.data.id;
+      ownerRef.current = r.data.sellerId;
       if (r.data.publicationStatus === 'unlisted') { setLoadError({ code: 'CONFLICT', message: t('This book is unlisted. Relist it from My profile before editing.') }); return; }
       if (r.data.publicationStatus === 'published') {
         if (!services.catalog.updatePublishedListing) { setLoadError({ code: 'CONFLICT', message: t('This listing is already published and cannot be edited here.') }); return; }
         if (r.data.tradeStatus === 'sold') { setLoadError({ code: 'CONFLICT', message: t('This book is sold, so its details can’t be changed.') }); return; }
         setPublished(true);
       }
-      setForm(fromListing(r.data));
+      const restored = fromListing(r.data);
+      const pending = r.data.publicationStatus === 'published' ? undefined : recoverForm(r.data.sellerId, r.data.id, r.data.revision);
+      setForm(pending ?? restored);
+      if (pending) autoSaveEnabledRef.current = true;
+      savedFormKeyRef.current = JSON.stringify(restored);
       setRevision(r.data.revision);
+      revisionRef.current = r.data.revision;
     });
     return () => { alive = false; };
   }, [services, draftId]);
 
-  const set = <K extends keyof Form>(key: K, v: Form[K]) => setForm((f) => ({ ...f, [key]: v }));
-  const setCourse = (i: number, patch: Partial<CourseRow>) => setForm((f) => ({ ...f, courses: f.courses.map((c, j) => (j === i ? { ...c, ...patch } : c)) }));
-  const setChapter = (i: number, patch: Partial<ChapterRowForm>) => setForm((f) => ({ ...f, chapters: f.chapters.map((c, j) => (j === i ? { ...c, ...patch } : c)) }));
+  const updateForm = (update: (current: Form) => Form) => {
+    if (!published) {
+      autoSaveEnabledRef.current = true;
+      setAutoSaveState('pending');
+    }
+    const next = update(formRef.current);
+    formRef.current = next;
+    setForm(next);
+    if (!published) {
+      const checkpoint = (sellerId?: string) => {
+        if (!sellerId || formRef.current !== next || JSON.stringify(next) === savedFormKeyRef.current) return;
+        try {
+          sessionStorage.setItem(recoveryKey(sellerId, draftIdRef.current), JSON.stringify({ form: next, revision: revisionRef.current }));
+        } catch { /* The debounced catalog save remains available. */ }
+      };
+      if (ownerRef.current) checkpoint(ownerRef.current);
+      else void editorOwnerRef.current?.then(checkpoint);
+    }
+  };
+  const set = <K extends keyof Form>(key: K, v: Form[K]) => updateForm((f) => ({ ...f, [key]: v }));
+  const setCourse = (i: number, patch: Partial<CourseRow>) => updateForm((f) => ({ ...f, courses: f.courses.map((c, j) => (j === i ? { ...c, ...patch } : c)) }));
+  const setChapter = (i: number, patch: Partial<ChapterRowForm>) => updateForm((f) => ({ ...f, chapters: f.chapters.map((c, j) => (j === i ? { ...c, ...patch } : c)) }));
+
+  async function flushAutosave(stepAfterSave?: number): Promise<boolean> {
+    if (!autoSaveEnabledRef.current || published) return true;
+    if (JSON.stringify(formRef.current) === savedFormKeyRef.current) return true;
+    if (autoSaveTimerRef.current !== null) {
+      window.clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
+    autoSaveQueuedRef.current = true;
+    if (autoSavePromiseRef.current) return autoSavePromiseRef.current;
+
+    const pending = (async () => {
+      while (autoSaveQueuedRef.current) {
+        autoSaveQueuedRef.current = false;
+        const snapshot = formRef.current;
+        const snapshotKey = JSON.stringify(snapshot);
+        const existingId = draftIdRef.current;
+        setAutoSaveState('saving');
+        const sellerId = ownerRef.current ?? await editorOwnerRef.current;
+        if (!sellerId) {
+          setServerError(t('Sign in to sell'));
+          setAutoSaveState('pending');
+          return false;
+        }
+        const result = await services.catalog.saveDraft(toDraftInput(snapshot, existingId), revisionRef.current, sellerId);
+        if (!result.ok) {
+          setServerError(`${result.error.message} (${result.error.code})`);
+          setAutoSaveState('pending');
+          return false;
+        }
+        draftIdRef.current = result.data.id;
+        ownerRef.current = result.data.sellerId;
+        try {
+          const latest = formRef.current;
+          if (latest !== snapshot) sessionStorage.setItem(recoveryKey(sellerId, result.data.id), JSON.stringify({ form: latest, revision: result.data.revision }));
+          else sessionStorage.removeItem(recoveryKey(sellerId, result.data.id));
+          if (!existingId) sessionStorage.removeItem(recoveryKey(sellerId));
+        } catch { /* The catalog save already completed. */ }
+        rememberDraft(result.data, stepAfterSave ?? stepRef.current);
+        revisionRef.current = result.data.revision;
+        savedFormKeyRef.current = snapshotKey;
+        setRevision(result.data.revision);
+        setServerError(undefined);
+        setAutoSaveState('saved');
+        if (!existingId && mountedRef.current) {
+          navigate(`${paths.editDraft(result.data.id)}?step=${stepAfterSave ?? stepRef.current}`);
+        }
+        if (JSON.stringify(formRef.current) !== snapshotKey) autoSaveQueuedRef.current = true;
+      }
+      return true;
+    })();
+    autoSavePromiseRef.current = pending;
+    try {
+      return await pending;
+    } finally {
+      autoSavePromiseRef.current = null;
+      if (autoSaveQueuedRef.current) void flushAutosave(stepAfterSave);
+    }
+  }
+
+  useEffect(() => {
+    if (!autoSaveEnabledRef.current || published) return;
+    if (autoSaveTimerRef.current !== null) window.clearTimeout(autoSaveTimerRef.current);
+    autoSaveTimerRef.current = window.setTimeout(() => {
+      autoSaveTimerRef.current = null;
+      void flushAutosave();
+    }, 300);
+    return () => {
+      if (autoSaveTimerRef.current !== null) window.clearTimeout(autoSaveTimerRef.current);
+    };
+  }, [form, published]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const flush = () => { void flushAutosave(); };
+    const onVisibility = () => { if (document.visibilityState === 'hidden') flush(); };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      mountedRef.current = false;
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (autoSaveTimerRef.current !== null) window.clearTimeout(autoSaveTimerRef.current);
+      if (autoSaveEnabledRef.current) void flushAutosave();
+    };
+  }, []);
 
   async function onCover(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -204,22 +416,58 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
     if (saving) return;
     setServerError(undefined);
     setNotice(undefined);
+    const currentForm = formRef.current;
     if (kind === 'preview') {
-      const e = validateForm(form);
+      const e = validateForm(currentForm);
       setErrors(e);
       if (Object.keys(e).length) {
+        const invalidStep = ([1, 2, 3] as const).find((candidate) => Object.keys(stepErrors(e, candidate)).length) ?? 3;
+        setStep(invalidStep);
+        replaceStepInUrl(invalidStep);
         requestAnimationFrame(() => summaryRef.current?.focus());
         return;
       }
     }
+    if (!(await flushAutosave())) return;
+    if (kind === 'preview' && currentForm !== formRef.current) return;
+    const activeId = draftIdRef.current;
+    if (activeId && savedFormKeyRef.current === JSON.stringify(currentForm)) {
+      if (kind === 'preview') navigate(paths.listingPreview(activeId));
+      else setNotice(t('Draft saved · revision {n}', { n: revisionRef.current ?? 1 }));
+      return;
+    }
+    const sellerId = ownerRef.current ?? await editorOwnerRef.current;
+    if (!sellerId) { setServerError(t('Sign in to sell')); return; }
     setSaving(kind);
-    const r = await services.catalog.saveDraft(toDraftInput(form, draftId), revision);
+    const r = await services.catalog.saveDraft(toDraftInput(currentForm, activeId), revisionRef.current, sellerId);
     setSaving(null);
     if (!r.ok) { setServerError(`${r.error.message} (${r.error.code})`); return; }
+    draftIdRef.current = r.data.id;
+    ownerRef.current = r.data.sellerId;
+    rememberDraft(r.data, stepRef.current);
+    revisionRef.current = r.data.revision;
+    savedFormKeyRef.current = JSON.stringify(currentForm);
     setRevision(r.data.revision);
     if (kind === 'preview') navigate(`/sell/${encodeURIComponent(r.data.id)}/preview`);
-    else if (!draftId) navigate(paths.editDraft(r.data.id));
+    else if (!activeId) navigate(`${paths.editDraft(r.data.id)}?step=${step}`);
     else setNotice(t('Draft saved · revision {n}', { n: r.data.revision }));
+  }
+
+  async function moveToStep(next: 1 | 2 | 3) {
+    if (next > step) {
+      const currentErrors = stepErrors(validateForm(form), step);
+      setErrors(currentErrors);
+      if (Object.keys(currentErrors).length) {
+        requestAnimationFrame(() => summaryRef.current?.focus());
+        return;
+      }
+    }
+    const saved = await flushAutosave(next);
+    if (!saved && next > step) return;
+    setErrors({});
+    setStep(next);
+    if (draftIdRef.current && ownerRef.current) rememberDraft({ id: draftIdRef.current, sellerId: ownerRef.current }, next);
+    replaceStepInUrl(next);
   }
 
   if (loading) return <div className="proto-page"><LoadingState label="Loading draft…" /></div>;
@@ -241,6 +489,7 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
         <Icon name="book" size={30} />
       </header>
       <p className="proto-sub">{t('Your next chapter starts with someone else.')}</p>
+      {!published && <ListingProgress current={step} onStep={moveToStep} />}
 
       {errorList.length > 0 && (
         <div className="proto-summary-errors" role="alert" tabIndex={-1} ref={summaryRef}>
@@ -251,6 +500,7 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
         </div>
       )}
 
+      {(published || step === 1) && <>
       <div className="proto-photos">
         <div className="proto-photos__preview"><BookCover title={form.title || t('New book')} coverUrl={form.coverUrl} size="md" /></div>
         <label className="proto-photos__add">
@@ -263,10 +513,10 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
       {coverError && <p className="proto-error" role="alert">{coverError}</p>}
 
       {published && <p className="proto-meta-row" role="note"><Icon name="info" size={20} /> {t('Title, author and edition can’t be changed after listing. If they’re wrong, unlist this book and list it again.')}</p>}
-      <TextField label="Book title" value={form.title} onChange={(v) => set('title', v)} maxLength={200} error={err('title')} disabled={published} />
+      <TextField label={`${t('Book title')} *`} required value={form.title} onChange={(v) => set('title', v)} maxLength={200} error={err('title')} disabled={published} />
       <div className="proto-two">
-        <TextField label="Edition" value={form.edition} onChange={(v) => set('edition', v.replace(/[^\d]/g, ''))} placeholder="e.g. 8" inputMode="numeric" maxLength={100} error={err('edition')} hint="Arabic numerals only" disabled={published} />
-        <TextField label="Price (NT$)" value={form.price} onChange={(v) => set('price', v.replace(/[^\d]/g, ''))} inputMode="numeric" placeholder="e.g. 900" maxLength={6} error={err('price')} hint="Book price, not the listing fee" />
+        <TextField label={`${t('Edition')} *`} required value={form.edition} onChange={(v) => set('edition', v.replace(/[^\d]/g, ''))} placeholder="e.g. 8" inputMode="numeric" maxLength={100} error={err('edition')} hint="Arabic numerals only" disabled={published} />
+        <TextField label={`${t('Price (NT$)')} *`} required value={form.price} onChange={(v) => set('price', v.replace(/[^\d]/g, ''))} inputMode="numeric" placeholder="e.g. 900" maxLength={6} error={err('price')} hint="Book price, not the listing fee" />
       </div>
       <TextField label="Author (optional)" value={form.author} onChange={(v) => set('author', v)} maxLength={100} error={err('author')} disabled={published} />
       <div className="proto-textarea">
@@ -274,8 +524,10 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
         <textarea id="sell-desc" value={form.description} maxLength={2000} onChange={(e) => set('description', e.target.value)} aria-invalid={err('description') ? true : undefined} />
         {err('description') && <p className="proto-error">{tr(err('description'))}</p>}
       </div>
+      </>}
 
       {/* 老師用書紀錄 */}
+      {(published || step === 2) && <>
       <section className="proto-section" aria-labelledby="sell-course">
         <div className="proto-section__heading">
           <h2 id="sell-course">{t('Teacher & course use')}</h2>
@@ -292,11 +544,11 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
               )}
             </div>
             <SelectField label="Department" value={c.department} onChange={(v) => setCourse(i, { department: v })} placeholder="Not provided" options={DEPARTMENT_OPTIONS} />
-            <TextField label="Teacher" value={c.teacherName} onChange={(v) => setCourse(i, { teacherName: v })} maxLength={100} error={err(`course.${i}.teacherName`)} />
-            <TextField label="Course" value={c.courseName} onChange={(v) => setCourse(i, { courseName: v })} maxLength={100} error={err(`course.${i}.courseName`)} />
+            <TextField label={`${t('Teacher')} *`} required value={c.teacherName} onChange={(v) => setCourse(i, { teacherName: v })} maxLength={100} error={err(`course.${i}.teacherName`)} />
+            <TextField label={`${t('Course')} *`} required value={c.courseName} onChange={(v) => setCourse(i, { courseName: v })} maxLength={100} error={err(`course.${i}.courseName`)} />
             <div className="proto-two">
-              <TextField label="Academic year (ROC)" value={c.academicYear} onChange={(v) => setCourse(i, { academicYear: v.replace(/[^\d]/g, '') })} inputMode="numeric" placeholder="e.g. 115" maxLength={3} error={err(`course.${i}.academicYear`)} hint="Not the print year" />
-              <SelectField label="Semester" value={c.semester} onChange={(v) => setCourse(i, { semester: v as Semester })} placeholder="Choose" options={(['first', 'second', 'fullYear', 'summer'] as Semester[]).map((s) => ({ value: s, label: SEMESTER_LABEL[s] }))} error={err(`course.${i}.semester`)} />
+              <TextField label={`${t('Academic year (ROC)')} *`} required value={c.academicYear} onChange={(v) => setCourse(i, { academicYear: v.replace(/[^\d]/g, '') })} inputMode="numeric" placeholder="e.g. 115" maxLength={3} error={err(`course.${i}.academicYear`)} hint="Not the print year" />
+              <SelectField label={`${t('Semester')} *`} required value={c.semester} onChange={(v) => setCourse(i, { semester: v as Semester })} placeholder="Choose" options={(['first', 'second', 'fullYear', 'summer'] as Semester[]).map((s) => ({ value: s, label: SEMESTER_LABEL[s] }))} error={err(`course.${i}.semester`)} />
             </div>
             <TextField label="Source note (optional)" value={c.sourceNote} onChange={(v) => setCourse(i, { sourceNote: v })} maxLength={200} placeholder="e.g. listed on the syllabus" />
             <p className="proto-hint">{t('Edition: {edition} (always the same as this copy)', { edition: form.edition.trim() || t('— set the edition above') })}</p>
@@ -304,8 +556,10 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
         ))}
         {form.courses.length < 10 && <Button variant="secondary" icon="plus" onClick={() => set('courses', [...form.courses, newCourse()])}>Add another course record</Button>}
       </section>
+      </>}
 
       {/* 逐章書況 */}
+      {(published || step === 3) && <>
       <section className="proto-section" aria-labelledby="sell-chapters">
         <div className="proto-section__heading">
           <h2 id="sell-chapters">{t('Chapter condition')}</h2>
@@ -316,7 +570,7 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
             label="How much will you describe?" value={form.disclosure} onChange={(v) => set('disclosure', v as ChapterDisclosure)}
             options={[{ value: 'complete', label: 'Every chapter' }, { value: 'partial', label: 'Some chapters' }, { value: 'unknown', label: 'Not now' }]}
           />
-          <TextField label="Total chapters" value={form.totalChapters} onChange={(v) => set('totalChapters', v.replace(/[^\d]/g, ''))} inputMode="numeric" maxLength={3} error={err('totalChapters')} hint={form.disclosure === 'complete' ? 'Required' : 'Optional'} />
+          <TextField label={form.disclosure === 'complete' ? `${t('Total chapters')} *` : 'Total chapters'} required={form.disclosure === 'complete'} value={form.totalChapters} onChange={(v) => set('totalChapters', v.replace(/[^\d]/g, ''))} inputMode="numeric" maxLength={3} error={err('totalChapters')} hint={form.disclosure === 'complete' ? 'Required' : 'Optional'} />
         </div>
         {err('chapters') && <p className="proto-error" role="alert">{tr(err('chapters'))}</p>}
         <p className="proto-hint">{t('Chapters you don’t describe are shown to buyers as “Unknown”, never as clean.')}</p>
@@ -327,13 +581,13 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
               <Button variant="text" onClick={() => set('chapters', form.chapters.filter((_, j) => j !== i))}>Remove</Button>
             </div>
             <div className="proto-two">
-              <TextField label="Chapter no." value={c.chapterNumber} onChange={(v) => setChapter(i, { chapterNumber: v.replace(/[^\d]/g, '') })} inputMode="numeric" maxLength={3} error={err(`chapter.${i}.chapterNumber`)} />
+              <TextField label={`${t('Chapter no.')} *`} required value={c.chapterNumber} onChange={(v) => setChapter(i, { chapterNumber: v.replace(/[^\d]/g, '') })} inputMode="numeric" maxLength={3} error={err(`chapter.${i}.chapterNumber`)} />
               <TextField label="Title (optional)" value={c.chapterTitle} onChange={(v) => setChapter(i, { chapterTitle: v })} maxLength={100} error={err(`chapter.${i}.chapterTitle`)} />
             </div>
             <div className="proto-three">
-              <SelectField label="Highlighting" value={c.highlighting} onChange={(v) => setChapter(i, { highlighting: v as HighlightingLevel })} options={[{ value: 'none', label: 'None' }, { value: 'some', label: 'Some' }, { value: 'heavy', label: 'Heavy' }]} />
-              <SelectField label="Exercises" value={c.exercises} onChange={(v) => setChapter(i, { exercises: v as ExercisesLevel })} options={[{ value: 'blank', label: 'Blank' }, { value: 'partial', label: 'Partial' }, { value: 'completed', label: 'Answered' }]} />
-              <SelectField label="Notes" value={c.notes} onChange={(v) => setChapter(i, { notes: v as NotesLevel })} options={[{ value: 'none', label: 'None' }, { value: 'some', label: 'Some' }, { value: 'heavy', label: 'Heavy' }]} />
+              <SelectField label="Highlighting" value={c.highlighting} onChange={(v) => setChapter(i, { highlighting: v as HighlightingLevel | '' })} placeholder="Unknown" options={[{ value: 'none', label: 'None' }, { value: 'some', label: 'Some' }, { value: 'heavy', label: 'Heavy' }]} />
+              <SelectField label="Exercises" value={c.exercises} onChange={(v) => setChapter(i, { exercises: v as ExercisesLevel | '' })} placeholder="Unknown" options={[{ value: 'blank', label: 'Blank' }, { value: 'partial', label: 'Partial' }, { value: 'completed', label: 'Answered' }]} />
+              <SelectField label="Notes" value={c.notes} onChange={(v) => setChapter(i, { notes: v as NotesLevel | '' })} placeholder="Unknown" options={[{ value: 'none', label: 'None' }, { value: 'some', label: 'Some' }, { value: 'heavy', label: 'Heavy' }]} />
             </div>
             <TextField label="Details (optional)" value={c.noteText} onChange={(v) => setChapter(i, { noteText: v })} maxLength={1000} error={err(`chapter.${i}.noteText`)} placeholder="e.g. pencil notes on 6 pages" />
           <div className="seller-photo-field">
@@ -374,7 +628,7 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
       </section>
 
       <section className="proto-section" aria-labelledby="sell-defects">
-        <h2 id="sell-defects">{t('Other defects')}</h2>
+        <h2 id="sell-defects">{t('Other defects')} *</h2>
         <label className="proto-check">
           <input type="checkbox" checked={form.noKnownDefects} onChange={(e) => set('noKnownDefects', e.target.checked)} />
           {t('No known defects')}
@@ -388,6 +642,7 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
         {err('defects') && <p className="proto-error">{tr(err('defects'))}</p>}
         <p className="proto-meta-row"><Icon name="pin" size={20} /> {t('NCCU campus pickup · arrange in chat')}</p>
       </section>
+      </>}
 
       {published ? (
         <MockNotice title="Changes go live right away">
@@ -402,6 +657,8 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
       <div className="proto-sticky-actions">
         {serverError && <p className="proto-error" role="alert">{tr(serverError)}</p>}
         {notice && <p className="proto-hint" role="status">{notice}</p>}
+        {autoSaveState === 'saving' && <p className="proto-hint" role="status">{t('Saving draft…')}</p>}
+        {autoSaveState === 'saved' && !notice && <p className="proto-hint" role="status">{t('Draft saved automatically')}</p>}
         <div className="proto-row-actions">
           {published ? (
             <>
@@ -411,7 +668,10 @@ export function ListingFormPage({ services, navigate, search = '', draftId: rout
           ) : (
             <>
               <Button variant="secondary" loading={saving === 'draft'} disabled={saving !== null} onClick={() => save('draft')}>Save draft</Button>
-              <Button loading={saving === 'preview'} disabled={saving !== null} onClick={() => save('preview')}>Preview listing</Button>
+              {step > 1 && <Button variant="secondary" disabled={saving !== null} onClick={() => moveToStep((step - 1) as 1 | 2 | 3)}>Back</Button>}
+              {step < 3
+                ? <Button disabled={saving !== null} onClick={() => moveToStep((step + 1) as 1 | 2 | 3)}>{t(step === 1 ? 'Continue to courses' : 'Continue to chapter condition')}</Button>
+                : <Button loading={saving === 'preview'} disabled={saving !== null} onClick={() => save('preview')}>Preview listing</Button>}
             </>
           )}
         </div>

@@ -5,6 +5,7 @@ import {
 } from '../../ui';
 import { validateForPublish } from './validation';
 import { t, tr } from '../../i18n';
+import { ListingProgress } from './ListingProgress';
 
 type Load = { state: 'loading' } | { state: 'error'; message: string; code: string } | { state: 'done'; listing: Listing; me: User | null };
 
@@ -31,7 +32,8 @@ export function ListingPreviewPage({ services, navigate, draftId }: ListingPrevi
   }, [services, draftId, reloadKey]);
 
   const here = `/sell/${encodeURIComponent(draftId)}/preview`;
-  const header = <PageHeader title="Preview listing" onBack={() => navigate(paths.editDraft(draftId))} backLabel="Back to edit" />;
+  const editAt = (step: 1 | 2 | 3) => `${paths.editDraft(draftId)}?step=${step}`;
+  const header = <PageHeader title="Preview listing" onBack={() => navigate(editAt(3))} backLabel="Back to edit" />;
 
   if (load.state === 'loading') return <div className="proto-page">{header}<LoadingState /></div>;
   if (load.state === 'error') {
@@ -68,9 +70,18 @@ export function ListingPreviewPage({ services, navigate, draftId }: ListingPrevi
   return (
     <div className="proto-page">
       {header}
+      <ListingProgress current={4} onStep={(step) => navigate(editAt(step))} />
       <p className="proto-sub">{t('This is how buyers will see your book.')} {t('Status:')} <strong>{t(listing.publicationStatus === 'pendingPayment' ? 'Waiting for listing fee' : published ? 'Published' : 'Draft')}</strong> · {t('revision {n}', { n: listing.revision })}</p>
 
       <ListingCard as="div" listing={listing} href={paths.editDraft(listing.id)} navigate={navigate} />
+
+      <section className="proto-section" aria-labelledby="pv-book-details">
+        <h2 id="pv-book-details">{t('Book details')}</h2>
+        <dl className="buyer-details">
+          <div><dt>{t('Author')}</dt><dd>{listing.author.trim() || t('Not provided')}</dd></div>
+          <div><dt>{t('Edition')}</dt><dd>{listing.edition}</dd></div>
+        </dl>
+      </section>
 
       <section className="proto-section" aria-labelledby="pv-course">
         <h2 id="pv-course">{t('Teacher & course use')}</h2>
@@ -82,6 +93,15 @@ export function ListingPreviewPage({ services, navigate, draftId }: ListingPrevi
       <section className="proto-section" aria-labelledby="pv-ch">
         <h2 id="pv-ch">{t('Chapter condition')}</h2>
         <ChapterConditionList listing={listing} />
+      </section>
+
+      <section className="proto-section" aria-labelledby="pv-about">
+        <h2 id="pv-about">{t('About this book')}</h2>
+        <p className="buyer-body">{listing.description.trim() || t('No description provided.')}</p>
+        <h3 className="proto-subheading">{t('Other defects')}</h3>
+        {listing.defects.length
+          ? <ul>{listing.defects.map((defect, index) => <li key={index}>{defect}</li>)}</ul>
+          : <p>{t('No other defects reported by the seller.')}</p>}
       </section>
 
       {problems.length > 0 ? (
@@ -101,7 +121,7 @@ export function ListingPreviewPage({ services, navigate, draftId }: ListingPrevi
 
       <div className="proto-sticky-actions">
         <div className="proto-row-actions">
-          <Button variant="secondary" onClick={() => navigate(paths.editDraft(listing.id))} disabled={published}>Edit</Button>
+          <Button variant="secondary" onClick={() => navigate(editAt(3))} disabled={published}>Edit</Button>
           {published ? (
             <Button onClick={() => navigate(`/books/${encodeURIComponent(listing.id)}`)}>View listing</Button>
           ) : !verified ? (

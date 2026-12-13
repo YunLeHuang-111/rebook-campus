@@ -67,3 +67,20 @@
 - 自動化與開發者走查不是真人 User Testing，不計入本頁的人類完成率。
 
 相關自動化案例見 [驗收案例](../qa/ACCEPTANCE_CASES.md)，缺陷紀錄見 [BUG_LOG.md](../qa/BUG_LOG.md)。
+
+## User Feedback → Improvement → Retest（2026-12-13）
+
+本次 UX01–UX07 依使用者提出的改善需求實作。既有真人 Task A 只記錄受測者成功指出第 3／5／8 章資訊，沒有針對摘要優先、未知狀態、表單分步或預覽的逐字評論；因此下表不將改善需求改寫成受測者原話。
+
+| User Feedback / evidence | Improvement | Automated / browser retest |
+| --- | --- | --- |
+| Task A 實測成功讀取第 3／5／8 章；沒有書況摘要或折疊行為的明確評論 | UX01 摘要先行、UX02 摺疊非重點明細、UX03 未知/無痕跡/有痕跡分辨 | condition、BookDetail 與 i18n 測試合計 21/21；本機瀏覽器 Enter 展開及 360／390／402／1280 CSS px 無水平溢位。真人複測待執行 |
+| 原始紀錄沒有刊登填寫/必填標示回饋；UX04/05 來自本次需求書 | 四步驟表單與對應既有 service 驗證的必填星號 | `flow.test.tsx`、`ListingFormPage.test.tsx`；中英標示測試通過。真人複測待執行 |
+| 原始紀錄沒有草稿保存遺失回饋；UX06 來自本次需求書 | debounce 沿用 `catalog.saveDraft`，離頁嘗試寫入；分頁暫存僅保留待寫的表單差異，恢復時比對帳號、草稿與 revision | 快速輸入、單一草稿與帳號隔離自動化通過；Edge 在課程步驟輸入後立刻硬重新整理並重新進入 `/sell`，最新資料與進度均恢復。真人複測待執行 |
+| 原始紀錄沒有預覽一致性回饋；UX07 來自本次需求書 | 沿用 `ListingCard`、`CourseUseLine`、`ChapterConditionList`，回編後更新預覽，預覽本身不付款 | 完整付款 flow 覆蓋最新內容、無預覽訂單及成功發布；真人複測待執行 |
+
+### Retest 限制
+
+- 第二輪真人 User Testing：**待執行**；本次只有自動化與開發者瀏覽器走查，不納入真人完成率或使用者回饋統計。
+- `npm run verify` 未通過：typecheck 與 Vitest 通過，`check:services` 為 130 passed／8 failed。8 項與未修改的 `14版` fixture/數字版次 validator 不一致及其衍生 checks 有關，詳見 [回歸](../qa/REGRESSION.md)。
+- production build 成功，Vite 提醒輸出 JS chunk 超過 500 kB 建議值。

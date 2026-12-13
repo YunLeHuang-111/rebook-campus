@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getSeedListings } from '../../app/demoShelf';
 
 const STUB_LISTINGS = getSeedListings();
-import { buildChapterRows, conditionSummary } from './condition';
+import { buildChapterRows, conditionSummary, hasMarkings } from './condition';
 
 const get = (id: string) => STUB_LISTINGS.find((l) => l.id === id)!;
 
@@ -43,5 +43,13 @@ describe('chapter condition rows (T11)', () => {
     });
     expect(rows.map((r) => [r.chapterNumber, r.kind])).toEqual([[1, 'known'], [2, 'unknown'], [3, 'known']]);
     expect(rows[0].kind === 'known' && rows[0].condition.chapterTitle).toBe('a');
+  });
+
+  it('distinguishes uninspected dimensions from confirmed clean condition', () => {
+    const uninspected = { chapterNumber: 1, chapterTitle: '', highlighting: null, exercises: null, notes: null, noteText: '', photoUrls: [] };
+    const clean = { ...uninspected, highlighting: 'none' as const, exercises: 'blank' as const, notes: 'none' as const };
+    expect(hasMarkings(uninspected)).toBe(false);
+    expect(conditionSummary({ chapterDisclosure: 'complete', totalChapters: 1, chapterConditions: [uninspected] })).toContain('not fully checked');
+    expect(conditionSummary({ chapterDisclosure: 'complete', totalChapters: 1, chapterConditions: [clean] })).toMatch(/0 of 1 chapters marked/i);
   });
 });

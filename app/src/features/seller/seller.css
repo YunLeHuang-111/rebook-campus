@@ -1,4 +1,13 @@
 .seller-photo-field { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.seller-progress ol { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 0 0 var(--space-4); padding: 0; }
+.seller-progress li { min-width: 0; }
+.seller-progress__step, .seller-progress button { box-sizing: border-box; display: flex; align-items: center; gap: 6px; min-height: 44px; width: 100%; padding: 4px; border: 0; border-radius: var(--radius-card); background: transparent; color: var(--color-muted-text); font: inherit; text-align: left; }
+.seller-progress button { cursor: pointer; color: var(--color-accent-text); }
+.seller-progress button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.seller-progress [aria-current="step"] .seller-progress__step { color: var(--color-ink); font-weight: var(--fw-semibold); }
+.seller-progress__number { display: grid; flex: 0 0 28px; width: 28px; height: 28px; place-items: center; border: 1px solid var(--color-line); border-radius: 50%; }
+.seller-progress [aria-current="step"] .seller-progress__number { border-color: var(--color-brand); background: var(--color-brand); color: var(--color-white); }
+.seller-progress li > *:last-child { overflow-wrap: anywhere; font-size: var(--fs-xs); }
 .seller-photo-thumbs { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
 .seller-photo-thumbs li { position: relative; width: 64px; height: 64px; }
 .seller-photo-thumbs img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: var(--radius-card); border: 1px solid var(--color-line); }

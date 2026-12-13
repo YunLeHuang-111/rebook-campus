@@ -134,9 +134,9 @@ export function collectChapterIssues(chapters: ChapterCondition[], totalChapters
     if (charLength(c.chapterTitle.trim()) > L.chapterTitleMax) add(`${p}.chapterTitle`, `章名最多 ${L.chapterTitleMax} 字`);
     if (charLength(c.noteText.trim()) > L.noteTextMax) add(`${p}.noteText`, `說明最多 ${L.noteTextMax} 字`);
     if (c.photoUrls.length > L.photosPerChapterMax) add(`${p}.photoUrls`, `每章最多 ${L.photosPerChapterMax} 張照片`);
-    if (!HIGHLIGHTING.includes(c.highlighting)) add(`${p}.highlighting`, '請選擇劃記程度');
-    if (!EXERCISES.includes(c.exercises)) add(`${p}.exercises`, '請選擇習題作答程度');
-    if (!NOTES.includes(c.notes)) add(`${p}.notes`, '請選擇筆記程度');
+    if (c.highlighting !== null && !HIGHLIGHTING.includes(c.highlighting)) add(`${p}.highlighting`, '請選擇劃記程度');
+    if (c.exercises !== null && !EXERCISES.includes(c.exercises)) add(`${p}.exercises`, '請選擇習題作答程度');
+    if (c.notes !== null && !NOTES.includes(c.notes)) add(`${p}.notes`, '請選擇筆記程度');
   });
   return issues;
 }
