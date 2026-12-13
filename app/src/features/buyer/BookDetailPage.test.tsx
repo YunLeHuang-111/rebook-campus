@@ -61,6 +61,17 @@ describe('BookDetailPage contact rules', () => {
     expect(screen.getAllByText(/Unknown — may have/).length).toBe(7);
   });
 
+  it('shows the data-based condition summary first and keeps full chapter details keyboard-expandable', async () => {
+    await setup('stub-econ-8-doris', DEMO_PEOPLE.princess);
+    expect(screen.getByRole('region', { name: 'Condition summary' }).textContent).toMatch(/3 of 10 chapters marked/i);
+    expect(screen.getByText(/Ch\. 3: some highlighting/i)).toBeTruthy();
+    const details = screen.getByText('View chapter details (10)').closest('details');
+    expect(details?.open).toBe(false);
+    fireEvent.click(screen.getByText('View chapter details (10)'));
+    expect(details?.open).toBe(true);
+    expect(screen.getByText('Ch. 1')).toBeTruthy();
+  });
+
   it('missing listing shows not found', async () => {
     const services = createServices();
     render(<BookDetailPage services={services} navigate={vi.fn()} listingId="nope" />);

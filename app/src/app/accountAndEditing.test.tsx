@@ -106,13 +106,13 @@ it('a seller edits a listed book from its page without republishing', async () =
   await waitFor(() => expect(window.location.pathname).toBe('/sell/stub-econ-8-doris/edit'));
   await screen.findByRole('heading', { name: 'Edit listed book' });
   expect(screen.queryByRole('button', { name: 'Preview listing' })).toBeNull();
-  expect((screen.getByLabelText('Book title') as HTMLInputElement).disabled).toBe(true);
-  expect((screen.getByLabelText('Edition') as HTMLInputElement).disabled).toBe(true);
+  expect((screen.getByLabelText(/^Book title/) as HTMLInputElement).disabled).toBe(true);
+  expect((screen.getByLabelText(/^Edition/) as HTMLInputElement).disabled).toBe(true);
   expect((screen.getByLabelText('Author (optional)') as HTMLInputElement).disabled).toBe(true);
-  fill('Price (NT$)', '');
+  fill(/Price \(NT\$\)/, '');
   await click('Save changes');
   await screen.findByText(/Fix 1 item before saving/);
-  fill('Price (NT$)', '850');
+  fill(/Price \(NT\$\)/, '850');
   await click('Save changes');
   await waitFor(() => expect(window.location.pathname).toBe('/books/stub-econ-8-doris'));
   await screen.findByText('Book details updated.');

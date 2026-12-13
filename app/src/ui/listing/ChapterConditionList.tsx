@@ -2,7 +2,7 @@ import type { ChapterCondition, Listing } from '../../contracts';
 import { Badge } from '../Badge';
 import { Icon } from '../Icon';
 import { getLang, t } from '../../i18n';
-import { DISCLOSURE_META, EXERCISES_LABEL, HIGHLIGHTING_LABEL, LEVEL_SHORT, NOTES_LABEL, buildChapterRows, hasMarkings } from './condition';
+import { DISCLOSURE_META, EXERCISES_LABEL, HIGHLIGHTING_LABEL, LEVEL_SHORT, NOTES_LABEL, buildChapterRows, conditionSummary, hasMarkings } from './condition';
 
 interface Props {
   listing: Pick<Listing, 'chapterConditions' | 'totalChapters' | 'chapterDisclosure'>;
@@ -11,9 +11,9 @@ interface Props {
 function markedSummary(c: ChapterCondition): string[] {
   const out: string[] = [];
   const lower = (s: string) => (getLang() === 'en' ? s.toLowerCase() : s);
-  if (c.highlighting !== 'none') out.push(lower(HIGHLIGHTING_LABEL[c.highlighting]));
-  if (c.exercises !== 'blank') out.push(lower(EXERCISES_LABEL[c.exercises]));
-  if (c.notes !== 'none') out.push(lower(NOTES_LABEL[c.notes]));
+  if (c.highlighting && c.highlighting !== 'none') out.push(lower(HIGHLIGHTING_LABEL[c.highlighting]));
+  if (c.exercises && c.exercises !== 'blank') out.push(lower(EXERCISES_LABEL[c.exercises]));
+  if (c.notes && c.notes !== 'none') out.push(lower(NOTES_LABEL[c.notes]));
   return out;
 }
 
@@ -28,6 +28,10 @@ export function ChapterConditionList({ listing }: Props) {
 
   return (
     <div className="rb-chapters">
+      <section className="rb-chapters__overview" aria-label={t('Condition summary')}>
+        <h3>{t('Condition summary')}</h3>
+        <p>{conditionSummary(listing)}</p>
+      </section>
       <div className="rb-chapters__disclosure">
         <Badge tone={disclosure.tone} icon={listing.chapterDisclosure === 'complete' ? 'check' : 'question'}>{disclosure.label}</Badge>
         <p className="rb-hint">
@@ -41,9 +45,7 @@ export function ChapterConditionList({ listing }: Props) {
           <p className="rb-subheading">{t('Chapters with markings')}</p>
           <ul>
             {marked.map((c) => (
-              <li key={c.chapterNumber}>
-                <a href={`#chapter-${c.chapterNumber}`}>{t('Ch. {n}', { n: c.chapterNumber })}{getLang() === 'en' ? ': ' : '：'}{markedSummary(c).join(getLang() === 'en' ? ', ' : '、')}</a>
-              </li>
+              <li key={c.chapterNumber}>{t('Ch. {n}', { n: c.chapterNumber })}{getLang() === 'en' ? ': ' : '：'}{markedSummary(c).join(getLang() === 'en' ? ', ' : '、')}</li>
             ))}
           </ul>
         </nav>
@@ -54,8 +56,10 @@ export function ChapterConditionList({ listing }: Props) {
           <Icon name="question" size={18} color="currentColor" /> {t('No chapters described. Condition is unknown — ask the seller.')}
         </p>
       ) : (
-        <ol className="rb-chapter-list">
-          {rows.map((row) => row.kind === 'unknown' ? (
+        <details className="rb-chapters__details">
+          <summary>{t('View chapter details ({n})', { n: rows.length })}</summary>
+          <ol className="rb-chapter-list">
+            {rows.map((row) => row.kind === 'unknown' ? (
             <li key={row.chapterNumber} id={`chapter-${row.chapterNumber}`} className="rb-chapter rb-chapter--unknown">
               <p className="rb-chapter__title"><span className="rb-chapter__num">{t('Ch. {n}', { n: row.chapterNumber })}</span> {t('Not described')}</p>
               <p className="rb-chapter__levels"><span className="rb-level rb-level--unknown"><Icon name="question" size={14} color="currentColor" /> {t('Unknown — may have highlights, answers or notes')}</span></p>
@@ -66,14 +70,14 @@ export function ChapterConditionList({ listing }: Props) {
                 <span className="rb-chapter__num">{t('Ch. {n}', { n: row.chapterNumber })}</span> {row.condition.chapterTitle || t('Untitled chapter')}
               </p>
               <dl className="rb-chapter__levels">
-                <div className={`rb-level${row.condition.highlighting !== 'none' ? ' rb-level--on' : ''}`}>
-                  <dt>{t('Highlighting')}</dt><dd>{LEVEL_SHORT.highlighting[row.condition.highlighting]}</dd>
+                <div className={`rb-level${row.condition.highlighting && row.condition.highlighting !== 'none' ? ' rb-level--on' : ''}${row.condition.highlighting === null ? ' rb-level--unknown' : ''}`}>
+                  <dt>{t('Highlighting')}</dt><dd>{row.condition.highlighting ? LEVEL_SHORT.highlighting[row.condition.highlighting] : t('Unknown')}</dd>
                 </div>
-                <div className={`rb-level${row.condition.exercises !== 'blank' ? ' rb-level--on' : ''}`}>
-                  <dt>{t('Exercises')}</dt><dd>{LEVEL_SHORT.exercises[row.condition.exercises]}</dd>
+                <div className={`rb-level${row.condition.exercises && row.condition.exercises !== 'blank' ? ' rb-level--on' : ''}${row.condition.exercises === null ? ' rb-level--unknown' : ''}`}>
+                  <dt>{t('Exercises')}</dt><dd>{row.condition.exercises ? LEVEL_SHORT.exercises[row.condition.exercises] : t('Unknown')}</dd>
                 </div>
-                <div className={`rb-level${row.condition.notes !== 'none' ? ' rb-level--on' : ''}`}>
-                  <dt>{t('Notes')}</dt><dd>{LEVEL_SHORT.notes[row.condition.notes]}</dd>
+                <div className={`rb-level${row.condition.notes && row.condition.notes !== 'none' ? ' rb-level--on' : ''}${row.condition.notes === null ? ' rb-level--unknown' : ''}`}>
+                  <dt>{t('Notes')}</dt><dd>{row.condition.notes ? LEVEL_SHORT.notes[row.condition.notes] : t('Unknown')}</dd>
                 </div>
               </dl>
               {row.condition.noteText.trim() && <p className="rb-chapter__note">“{row.condition.noteText.trim()}”</p>}
@@ -85,8 +89,9 @@ export function ChapterConditionList({ listing }: Props) {
                 </ul>
               )}
             </li>
-          ))}
-        </ol>
+            ))}
+          </ol>
+        </details>
       )}
     </div>
   );

@@ -20,6 +20,27 @@
 | 我的刊登 | 服務回傳已售書目在前，畫面仍把可購買書目排在已售之前。 |
 | 同頁底部圖示 | 沿用 `BottomNav.test.tsx`。點同一分頁觸發捲回頂端並聚焦標題。從分頁內的子頁點該圖示會回分頁首頁。 |
 
+## 2026-12-13 User Testing Improvements Regression
+
+| 項目 | 結果 | 實際執行與限制 |
+| --- | --- | --- |
+| `npm run typecheck` | PASS | TypeScript project build |
+| Vitest（`npm run verify`） | PASS | 28 個檔案、113 項測試；含商品詳情、刊登、草稿、驗證、付款與已發布編輯 |
+| `npm run build` | PASS（warning） | Vite production build 成功；JS chunk 超過 500 kB 建議值 |
+| `npm run check:services` | FAIL（基線不一致） | 130 passed／8 failed；5 筆 fixture 的 `14版` 不符合數字版次 validator；共用 showcase edition 使 `unknown with none ok` 與 `emoji length` 兩項驗證檢查失敗；另精準搜尋 `edition: 14` 未匹配儲存值 `14版`。相關 fixtures、edition validator 與 checks 未由本次修改 |
+| `npm run verify` | FAIL（check:services） | typecheck 與 Vitest 通過；整體命令因上述 8 項服務自檢失敗而非 PASS |
+| 第 8 版及精準搜尋 | PASS（Edge＋Vitest）／服務自檢 FAIL | Edge 使用林虛構、經濟學、115 學年上學期與第 8 版取得 Doris 商品。此分支以數字欄位輸入版次。舊 services harness 的 `14`／`14版` 搜尋案例仍失敗 |
+| 商品詳情與章節書況 | PASS | `condition.test.ts`、`BookDetailPage.test.tsx`；未知、已確認無痕跡與使用痕跡分開 |
+| 身分驗證與返回刊登 | PASS（mock） | `flow.test.tsx` 覆蓋驗證返回草稿、未驗證限制及後續流程；真實寄信未測 |
+| 付款取消、失敗重試、成功發布 | PASS（mock） | `flow.test.tsx` 覆蓋取消、拒絕、重試及成功後發布 |
+| 防止重複付款／刊登 | PASS（自動化） | 既有 billing flow 與 idempotency tests；自動儲存使用同一 draft ID/revision |
+| 已發布商品編輯 | PASS | `accountAndEditing.test.tsx`：4/4 |
+| 360／390／402／桌面 RWD | PASS（本機瀏覽器走查） | 360／390／402／1280 × 874 CSS px，未見 body 水平溢位；非實機手機測試 |
+| 中英切換 | PASS（自動化＋瀏覽器走查） | `i18n.test.ts`：7/7；檢查刊登必填標示與進度字串 |
+| 草稿硬重新整理 | PASS（Edge） | 在課程步驟輸入老師姓名後立即硬重新整理，恢復最新值；重新進入 `/sell` 仍回到該草稿與步驟 |
+
+服務自檢失敗已確認位於本次未修改的 fixtures／版次格式與既有 checks；沒有把這些失敗標為 PASS，也未擴大修正範圍。第二輪真人 User Testing **NOT RUN**。
+
 ## 給 4 號的隱私權文案核對
 
 練習刷卡的核心聲明和程式一致。表單資料只在頁面 state，付款服務只接收訂單 ID 與模擬結果，訂單與結果存在本機。隱私頁沒有個人聯絡資料。建議同步更正兩種語言的下列句子：

@@ -150,9 +150,9 @@ export interface ChapterCondition {
   /** 正整數，同商品內不重複 */
   chapterNumber: number;
   chapterTitle: string;
-  highlighting: HighlightingLevel;
-  exercises: ExercisesLevel;
-  notes: NotesLevel;
+  highlighting: HighlightingLevel | null;
+  exercises: ExercisesLevel | null;
+  notes: NotesLevel | null;
   noteText: string;
   photoUrls: string[];
 }
@@ -348,7 +348,7 @@ export interface CatalogService {
   /** published 任何人可讀；draft／pendingPayment 只有賣家本人可讀，其他人得 NOT_FOUND */
   getListing(id: Id): Promise<Result<Listing>>;
   /** expectedRevision 與現存不符時回 CONFLICT */
-  saveDraft(input: DraftInput, expectedRevision?: number): Promise<Result<Listing>>;
+  saveDraft(input: DraftInput, expectedRevision?: number, expectedSellerId?: Id): Promise<Result<Listing>>;
   getOwnListings(): Promise<Result<Listing[]>>;
   setTradeStatus(id: Id, status: TradeStatus): Promise<Result<Listing>>;
   /**

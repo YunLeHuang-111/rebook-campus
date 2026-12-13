@@ -37,10 +37,16 @@
 
 /* ---------- Chapter condition ---------- */
 .rb-chapters { display: flex; flex-direction: column; gap: var(--space-3); }
+.rb-chapters__overview { padding: var(--space-3); border-inline-start: 3px solid var(--color-brand); background: var(--color-field); border-radius: var(--radius-card); }
+.rb-chapters__overview h3 { margin: 0 0 4px; font-size: var(--fs-body); font-weight: var(--fw-semibold); }
+.rb-chapters__overview p { margin: 0; font-size: var(--fs-body-sm); }
 .rb-chapters__disclosure { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .rb-chapters__jump { padding: var(--space-3); background: var(--color-card); border-radius: var(--radius-card); }
 .rb-chapters__jump ul { margin: 6px 0 0; padding-left: 18px; font-size: var(--fs-body-sm); }
 .rb-chapters__jump a { color: var(--color-ink); display: inline-block; padding: 4px 0; }
+.rb-chapters__details > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--color-accent-text); font-weight: var(--fw-medium); }
+.rb-chapters__details > summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-card); }
+.rb-chapters__details[open] > summary { margin-bottom: var(--space-2); }
 .rb-chapters__none { display: flex; gap: 6px; align-items: center; font-size: var(--fs-body-sm); }
 .rb-chapter-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--color-line); }
 .rb-chapter { display: flex; flex-direction: column; gap: 6px; padding: var(--space-3) 0; border-bottom: 1px solid var(--color-line); scroll-margin-top: 16px; }

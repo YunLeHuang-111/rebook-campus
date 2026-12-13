@@ -50,17 +50,27 @@ export function buildChapterRows(listing: Pick<Listing, 'chapterConditions' | 't
 
 /** True when the chapter has any marking — used only to draw attention, never as a "worse" score. */
 export function hasMarkings(c: ChapterCondition): boolean {
-  return c.highlighting !== 'none' || c.exercises !== 'blank' || c.notes !== 'none';
+  return c.highlighting === 'some' || c.highlighting === 'heavy' ||
+    c.exercises === 'partial' || c.exercises === 'completed' ||
+    c.notes === 'some' || c.notes === 'heavy';
+}
+
+function isFullyChecked(c: ChapterCondition): boolean {
+  return Boolean(c.highlighting && c.exercises && c.notes);
 }
 
 /** One-line summary for cards, e.g. "3 of 10 chapters marked" / "Chapters not disclosed". */
 export function conditionSummary(listing: Pick<Listing, 'chapterConditions' | 'totalChapters' | 'chapterDisclosure'>): string {
   if (listing.chapterDisclosure === 'unknown' || listing.chapterConditions.length === 0) return t('Chapter condition not disclosed');
-  const marked = listing.chapterConditions.filter(hasMarkings).length;
-  const described = listing.chapterConditions.length;
+  const rows = buildChapterRows(listing);
+  const marked = rows.filter((row) => row.kind === 'known' && hasMarkings(row.condition)).length;
+  const unknown = rows.filter((row) => row.kind === 'unknown' || !isFullyChecked(row.condition)).length;
   const total = listing.totalChapters;
+  if (unknown > 0) {
+    const markingText = marked === 1 ? t('1 chapter with reported markings') : t('{n} chapters with reported markings', { n: marked });
+    const unknownText = unknown === 1 ? t('1 chapter not fully checked') : t('{n} chapters not fully checked', { n: unknown });
+    return `${markingText} · ${unknownText}`;
+  }
   if (listing.chapterDisclosure === 'complete' && total) return t('{marked} of {total} chapters marked', { marked, total });
-  return total
-    ? t('{described} of {total} chapters described · rest unknown', { described, total })
-    : t('{described} chapters described · rest unknown', { described });
+  return t('{described} chapters described', { described: listing.chapterConditions.length });
 }

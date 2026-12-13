@@ -104,12 +104,12 @@ export function createServices(): Services {
   // 頁面另有 RequireSignIn 給清楚畫面；這裡確保繞過頁面也一樣。
   if (AUTH_MODE === 'nccu') {
     const saveDraft = catalog.saveDraft;
-    catalog.saveDraft = async (input, expectedRevision) => {
+    catalog.saveDraft = async (input, expectedRevision, expectedSellerId) => {
       const me = await auth.getCurrentUser();
       if (me.ok && (!me.data || !isVerified(me.data.verificationStatus))) {
         return err('UNVERIFIED', 'Sign in with your NCCU Google email before saving a draft, so it stays with your account.');
       }
-      return saveDraft(input, expectedRevision);
+      return saveDraft(input, expectedRevision, expectedSellerId);
     };
   }
   billing = createBillingService({

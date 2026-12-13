@@ -297,9 +297,11 @@ export function createCatalogService(deps: CatalogDeps, options: CatalogOptions 
       return err('NOT_FOUND', '找不到這件商品');
     },
 
-    async saveDraft(input, expectedRevision) {
+    async saveDraft(input, expectedRevision, expectedSellerId) {
       const user = await currentUser();
       if (!user.ok) return user;
+      if (expectedSellerId !== undefined && user.data.id !== expectedSellerId)
+        return err('FORBIDDEN', 'This draft belongs to a different account.');
 
       const issues = collectDraftIssues(input);
       if (issues.length) return err('VALIDATION_ERROR', `草稿有 ${issues.length} 項格式錯誤`, issues);
